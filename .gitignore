@@ -1,0 +1,31 @@
+# ============================================================
+# Pipeline outputs (regeneratable, too large for GitHub)
+# ============================================================
+output/
+.snakemake/
+benchmarks/
+logs/
+report/*.html
+
+# ============================================================
+# Stray R / Python artifacts
+# ============================================================
+Rplots.pdf
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# ============================================================
+# OS / editor cruft
+# ============================================================
+.DS_Store
+Thumbs.db
+*~
+*.swp
+.vscode/
+.idea/

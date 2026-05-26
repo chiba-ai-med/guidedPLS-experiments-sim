@@ -1,0 +1,41 @@
+# =============================================================================
+# guided-PLS simulation benchmark — top-level Snakefile
+# =============================================================================
+#
+# 実行例:
+#   snakemake -s workflow/Snakefile --cores 8 -p
+#
+# 単一ターゲットを指定する場合:
+#   snakemake -s workflow/Snakefile --cores 8 plot/Figures/main/Fig2B_metric_bars.png
+# =============================================================================
+
+configfile: "config/config.yaml"
+
+# condition = guidedpls_{quality} の全展開 + pls (config で on のもののみ)
+def build_conditions():
+    conds = []
+    # positive control を一番左に
+    if config["methods"].get("pls_paired", False):
+        conds.append("pls_paired")
+    if config["methods"].get("guidedpls", False):
+        for q in config["metadata_qualities"]:
+            conds.append(f"guidedpls_{q}")
+    return conds
+
+CONDITIONS = build_conditions()
+
+# =========================================================================
+# サブワークフロー読み込み
+# =========================================================================
+include: "simulate.smk"
+include: "analysis.smk"
+include: "evaluation.smk"
+include: "plot.smk"
+
+# =========================================================================
+# トップターゲット
+# =========================================================================
+rule all:
+    input:
+        "output/evaluation/metrics.csv",
+        "plot/Figures/main/Fig2B_metric_bars.png",
