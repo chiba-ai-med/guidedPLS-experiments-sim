@@ -13,8 +13,10 @@ rule figure_2:
             condition=CONDITIONS,
         ),
     output:
-        bars = "plot/Figures/main/Fig2B_metric_bars.png",
-        tbl  = "plot/Figures/supplementary/Fig2_summary_table.csv",
+        bars     = "plot/Figures/main/Fig2B_metric_bars.png",
+        leg_a    = "plot/Figures/main/Fig2A_legend.png",
+        leg_bc   = "plot/Figures/main/Fig2_legend_methods.png",
+        tbl      = "plot/Figures/supplementary/Fig2_summary_table.csv",
     params:
         sim_root  = "output/sim",
         out_dir   = "plot/Figures/main",
