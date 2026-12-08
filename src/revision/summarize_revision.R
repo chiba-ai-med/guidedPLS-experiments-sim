@@ -1,0 +1,137 @@
+# =============================================================================
+# Revision: 統計要約
+#   - seed 間の 平均 / SD / 95% 信頼区間 (t 分布)
+#   - 同一データセット (同じ seed・同じ入力) 上での guided-PLS との対応のある差
+#     (平均差, 95% CI, paired t 検定, Wilcoxon 符号付順位検定, BH 補正)
+#   - per-class accuracy, 特異値スペクトル / ランク, 成分ごとの情報量, 計算コスト
+#   - 実験条件と乱数 seed の記録 (manifest)
+# 出力は plot/Figures/revision/tables/ (version 管理対象)。
+# =============================================================================
+# Usage: Rscript src/revision/summarize_revision.R <in_dir> <config.yaml> <out_dir>
+# =============================================================================
+
+suppressPackageStartupMessages(library(data.table))
+args <- commandArgs(trailingOnly = TRUE)
+in_dir <- args[1]; cfg_f <- args[2]; out_dir <- args[3]
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+cfg <- yaml::read_yaml(cfg_f)
+
+rd <- function(nm) fread(file.path(in_dir, paste0(nm, ".tsv")), sep = "\t", na.strings = "NA")
+wr <- function(dt, nm) fwrite(dt, file.path(out_dir, nm), sep = "\t", na = "NA")
+ci <- function(x) {
+  x <- x[is.finite(x)]; n <- length(x)
+  if (n < 2) return(list(n = n, mean = if (n) mean(x) else NA_real_, sd = NA_real_,
+                         ci_lo = NA_real_, ci_hi = NA_real_))
+  m <- mean(x); s <- sd(x); h <- qt(0.975, n - 1) * s / sqrt(n)
+  list(n = n, mean = m, sd = s, ci_lo = m - h, ci_hi = m + h)
+}
+
+# ---- metrics: 平均と 95% CI --------------------------------------------------
+m <- rd("metrics")
+keys <- c("exp", "scenario", "noise", "variant", "K_meta", "method",
+          "k_rule", "k_used", "truth_level", "metric")
+summary_dt <- m[, ci(value), by = keys]
+wr(summary_dt, "summary.tsv")
+
+# ---- guided-PLS (gpls) との対応のある差 --------------------------------------
+main_metrics <- c("ARI_mean", "NMI_mean", "knn_acc_mean", "macroF1_mean", "balanced_acc_mean")
+mm  <- m[metric %in% main_metrics & method != "pls_paired"]
+pk  <- c("exp", "scenario", "noise", "seed", "variant", "k_rule", "truth_level", "metric")
+ref <- mm[method == "gpls", c(pk, "value"), with = FALSE]
+setnames(ref, "value", "value_gpls")
+pd  <- merge(mm[method != "gpls"], ref, by = pk)
+pd[, diff := value - value_gpls]
+ptest <- function(d) {
+  d <- d[is.finite(d)]; n <- length(d)
+  if (n < 3) return(list(n = n, mean_diff = mean(d), ci_lo = NA_real_, ci_hi = NA_real_,
+                         p_t = NA_real_, p_wilcoxon = NA_real_, n_better = sum(d > 0),
+                         n_worse = sum(d < 0)))
+  s <- sd(d); md <- mean(d); h <- qt(0.975, n - 1) * s / sqrt(n)
+  p_t <- if (s > 0) 2 * pt(-abs(md / (s / sqrt(n))), n - 1) else if (md == 0) 1 else 0
+  p_w <- if (any(d != 0)) suppressWarnings(wilcox.test(d, exact = FALSE)$p.value) else 1
+  list(n = n, mean_diff = md, ci_lo = md - h, ci_hi = md + h, p_t = p_t,
+       p_wilcoxon = p_w, n_better = sum(d > 0), n_worse = sum(d < 0))
+}
+paired_dt <- pd[, ptest(diff), by = c("exp", "scenario", "noise", "variant", "K_meta",
+                                      "method", "k_rule", "truth_level", "metric")]
+paired_dt[, p_t_BH := p.adjust(p_t, "BH"), by = .(exp, metric)]
+paired_dt[, p_wilcoxon_BH := p.adjust(p_wilcoxon, "BH"), by = .(exp, metric)]
+wr(paired_dt, "paired_differences.tsv")
+
+# ---- seed ごとの主要指標 (生データ; 再解析用) --------------------------------
+fwrite(m[metric %in% c(main_metrics, "knn_acc_1to2", "knn_acc_2to1")],
+       file.path(out_dir, "metrics_per_seed.tsv.gz"), sep = "\t", na = "NA")
+
+# ---- per-class accuracy (不均衡実験) -----------------------------------------
+pc <- rd("perclass")[exp == "imbalance"]
+pc_dt <- pc[, c(ci(recall), list(f1_mean = mean(f1), precision_mean = mean(precision))),
+            by = .(exp, scenario, noise, method, k_rule, direction, class, n_target, n_source)]
+wr(pc_dt, "perclass_summary.tsv")
+
+# ---- 特異値スペクトルとランク -------------------------------------------------
+sp <- rd("spectrum")
+sp[, d_rel := d / d[comp == 1], by = .(exp, scenario, noise, seed, variant, method)]
+spec_dt <- sp[, .(n = .N, d_mean = mean(d), d_rel_mean = mean(d_rel), d_rel_sd = sd(d_rel)),
+              by = .(exp, scenario, noise, variant, K_meta, method, comp)]
+wr(spec_dt, "spectrum_summary.tsv")
+rk <- unique(sp[, .(exp, scenario, noise, seed, variant, K_meta, method, rank_bound,
+                    numerical_rank, entropy_rank, participation_ratio)])
+rank_dt <- rk[, .(n = .N, rank_bound = rank_bound[1],
+                  numerical_rank_mean = mean(numerical_rank),
+                  numerical_rank_min = min(numerical_rank), numerical_rank_max = max(numerical_rank),
+                  entropy_rank_mean = mean(entropy_rank), entropy_rank_sd = sd(entropy_rank),
+                  participation_ratio_mean = mean(participation_ratio),
+                  participation_ratio_sd = sd(participation_ratio)),
+              by = .(exp, scenario, noise, variant, K_meta, method)]
+wr(rank_dt, "rank_summary.tsv")
+
+# ---- 成分ごとの情報量 ---------------------------------------------------------
+cp <- rd("components")
+comp_dt <- cp[, .(n = .N, eta2_X1 = mean(eta2_X1, na.rm = TRUE), eta2_X2 = mean(eta2_X2, na.rm = TRUE),
+                  centroid_cor = mean(centroid_cor, na.rm = TRUE)),
+              by = .(exp, scenario, noise, variant, K_meta, method, truth_level, comp)]
+wr(comp_dt, "components_summary.tsv")
+
+# ---- 計算コスト ---------------------------------------------------------------
+fs <- rd("fit_stats")
+fs[, r_heap_delta_mb := r_heap_peak_mb - r_heap_base_mb]
+fit_dt <- fs[, .(n = .N, n_failed = sum(status != "ok"),
+                 time_mean = mean(time_sec), time_sd = sd(time_sec),
+                 r_heap_delta_mb_mean = mean(r_heap_delta_mb),
+                 r_heap_peak_mb_mean = mean(r_heap_peak_mb),
+                 replica_maxdiff = suppressWarnings(max(replica_maxdiff, na.rm = TRUE))),
+             by = .(exp, scenario, variant, K_meta, method, k_fit)]
+fit_dt[!is.finite(replica_maxdiff), replica_maxdiff := NA]
+wr(fit_dt, "fit_cost_summary.tsv")
+cost <- rd("cost")
+cost_dt <- cost[, .(n = .N, time_mean = mean(time_sec), time_sd = sd(time_sec),
+                    rss_peak_mb_mean = mean(rss_peak_mb),
+                    rss_fit_delta_mb_mean = mean(rss_peak_mb - rss_before_mb),
+                    r_heap_peak_mb_mean = mean(r_heap_peak_mb)),
+                by = .(method, p1, p2, n1, n2, K, k)]
+wr(cost_dt, "cost_summary.tsv")
+
+# ---- 実験条件と seed の記録 ---------------------------------------------------
+man <- unique(m[, .(exp, scenario, noise, seed)])
+man[, sim_seed := seed]
+man[, generator := ifelse(exp == "corruption", "src/simulate_data.R (existing, unchanged)",
+                          "src/revision/simulate_revision.R")]
+wr(man[order(exp, scenario, noise, seed)], "manifest_datasets.tsv")
+design <- m[, .(n_seeds = uniqueN(seed), seeds = paste(range(seed), collapse = "-"),
+                noise_levels = paste(sort(unique(noise)), collapse = ","),
+                variants = paste(unique(variant), collapse = ","),
+                methods = paste(unique(method), collapse = ",")), by = .(exp, scenario)]
+wr(design, "manifest_design.tsv")
+ver <- file.path(cfg$rlib, "versions.tsv")
+info <- c(if (file.exists(ver)) readLines(ver),
+          sprintf("guidedPLS(conda env, not used for revision fits)\t%s\t-",
+                  tryCatch(as.character(packageVersion("guidedPLS")), error = function(e) NA)),
+          sprintf("BLAS\t%s\tthreads=1", basename(sessionInfo()$BLAS)),
+          sprintf("eval_knn_k\t%s\t-", cfg$eval_knn_k),
+          sprintf("cca_lambda(default)\t%s\t-", cfg$cca_lambda),
+          sprintf("date\t%s\t-", format(Sys.time(), "%Y-%m-%d")))
+writeLines(c("item\tversion_or_value\tnote", info), file.path(out_dir, "manifest_software.tsv"))
+
+cat(sprintf("summary rows: %d, paired rows: %d, failed fits: %d\n",
+            nrow(summary_dt), nrow(paired_dt), sum(fs$status != "ok")))
+cat("Done.\n")

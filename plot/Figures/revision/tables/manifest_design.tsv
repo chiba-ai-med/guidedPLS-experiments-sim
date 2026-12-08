@@ -1,0 +1,12 @@
+exp	scenario	n_seeds	seeds	noise_levels	variants	methods
+"gran_fixed"	"hier"	20	"1-20"	"0.4,0.8,1.2"	"K3,K5,K10,K20"	"gpls,gpls_mean,aggpca,aggpca_ls,gcca,gcca_pos"
+"gran_matched"	"K3"	20	"1-20"	"0.4,0.8,1.2"	"correct"	"gpls,gpls_mean,aggpca,aggpca_ls,gcca,gcca_pos"
+"gran_matched"	"K5"	20	"1-20"	"0.4,0.8,1.2"	"correct"	"gpls,gpls_mean,aggpca,aggpca_ls,gcca,gcca_pos"
+"gran_matched"	"K10"	20	"1-20"	"0.4,0.8,1.2"	"correct"	"gpls,gpls_mean,aggpca,aggpca_ls,gcca,gcca_pos"
+"gran_matched"	"K20"	20	"1-20"	"0.4,0.8,1.2"	"correct"	"gpls,gpls_mean,aggpca,aggpca_ls,gcca,gcca_pos"
+"imbalance"	"balanced"	20	"1-20"	"0.4,0.8,1.2"	"correct"	"gpls,gpls_sqrt,gpls_mean,aggpca,aggpca_ls,gcca,gcca_pos,gcca_pos_l0.01,gcca_pos_l1,gcca_pos_l100"
+"imbalance"	"moderate_same"	20	"1-20"	"0.4,0.8,1.2"	"correct"	"gpls,gpls_sqrt,gpls_mean,aggpca,aggpca_ls,gcca,gcca_pos,gcca_pos_l0.01,gcca_pos_l1,gcca_pos_l100"
+"imbalance"	"moderate_diff"	20	"1-20"	"0.4,0.8,1.2"	"correct"	"gpls,gpls_sqrt,gpls_mean,aggpca,aggpca_ls,gcca,gcca_pos,gcca_pos_l0.01,gcca_pos_l1,gcca_pos_l100"
+"imbalance"	"high_same"	20	"1-20"	"0.4,0.8,1.2"	"correct"	"gpls,gpls_sqrt,gpls_mean,aggpca,aggpca_ls,gcca,gcca_pos,gcca_pos_l0.01,gcca_pos_l1,gcca_pos_l100"
+"imbalance"	"high_diff"	20	"1-20"	"0.4,0.8,1.2"	"correct"	"gpls,gpls_sqrt,gpls_mean,aggpca,aggpca_ls,gcca,gcca_pos,gcca_pos_l0.01,gcca_pos_l1,gcca_pos_l100"
+"corruption"	"base"	20	"1-20"	"0.2,0.4,0.6,0.8"	"correct,partial,random,frac0.00,frac0.10,frac0.20,frac0.30,frac0.40,frac0.50,frac0.60,frac0.70,frac0.80,paired"	"gpls,gpls_mean,aggpca,aggpca_ls,gcca,gcca_pos,gcca_pos_l0.01,gcca_pos_l1,gcca_pos_l100,pls_paired"

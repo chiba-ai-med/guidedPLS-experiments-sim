@@ -1,0 +1,9 @@
+item	version_or_value	note
+guidedPLS	1.2.1	ab5a14ebba10231fefc1c4d10a108841498f434b
+iTensor	1.0.8	9d33b60229608b5bc725dd6946572457521a33d3
+R	4.5.1	-
+guidedPLS(conda env, not used for revision fits)	1.2.0	-
+BLAS	libopenblasp-r0.3.30.so	threads=1
+eval_knn_k	5	-
+cca_lambda(default)	1e-06	-
+date	2026-12-08	-

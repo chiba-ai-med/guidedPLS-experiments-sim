@@ -86,3 +86,19 @@ Copyright (c) 2026 Artificial Intelligence Medicine. Released under the [MIT Lic
 ## Authors
 
 - Koki Tsuyuzaki
+
+## Revision experiments (additional simulations)
+
+Additional simulations for the major revision live in a separate workflow that does not touch the Figure 2 outputs:
+
+```bash
+snakemake -s workflow/Snakefile_revision --cores 16 -p
+```
+
+- **Configuration**: `config/config_revision.yaml`
+- **Code**: `src/revision/` (methods, simulation, evaluation, statistics, figures) and `workflow/revision_*.smk`
+- **Experiments**: metadata granularity, class-size imbalance × metadata normalisation, metadata quality (extension of Figure 2), and computational cost; compared methods are guided-PLS, metadata-aggregated PCA and metadata-guided CCA
+- **Outputs**: figures in `plot/Figures/revision/`, tables in `plot/Figures/revision/tables/`; intermediate files in `output/revision/` (not version-controlled)
+- **Documentation**: `docs/revision_simulation_summary.md` (results and reviewer-comment mapping) and `docs/revision_methods_formulation.md` (mathematical formulation)
+
+The workflow installs guidedPLS v1.2.1 and iTensor at pinned commits into a private library (`output/revision/Rlib`), because `guidedPLS(sumcor = TRUE)` fails in v1.2.0. A tiny-data test suite (`src/revision/test_tiny.R`) must pass before any fit is run.

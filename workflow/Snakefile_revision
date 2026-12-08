@@ -1,0 +1,71 @@
+# =============================================================================
+# guided-PLS simulation benchmark — Major Revision 追加実験 (top-level Snakefile)
+# =============================================================================
+#
+# 実行例:
+#   snakemake -s workflow/Snakefile_revision --cores 16 -p
+#
+# 小規模テスト (seed 1 つだけ):
+#   snakemake -s workflow/Snakefile_revision --cores 16 -p \
+#       output/revision/tables/metrics.tsv --config seeds="[1]"
+#
+# 既存の workflow/Snakefile (Figure 2) とは独立。出力は output/revision/ と
+# plot/Figures/revision/ のみで、既存の output/{sim,analysis,evaluation} と
+# plot/Figures/{main,supplementary} には書き込まない。
+# =============================================================================
+
+import yaml
+
+configfile: "config/config_revision.yaml"
+
+# 既存 Figure 2 の規模パラメータ (corruption 実験で同一データを再生成するため)
+with open("config/config.yaml") as _f:
+    BASE = yaml.safe_load(_f)
+
+REV      = "output/revision"
+EXPS     = list(config["experiments"].keys())
+SIM_EXPS = [e for e in EXPS if e != "corruption"]
+TABLES   = ["metrics", "perclass", "components", "fit_stats", "spectrum"]
+
+# BLAS を 1 スレッドに固定 (計算時間の公平な比較と oversubscription の回避)
+ONE_THREAD = "export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1;"
+
+def fmt_noise(x):
+    return f"{float(x):g}"
+
+# 実験 → データセット ID ({scenario}_noise{noise}_seed{seed}) の全展開
+def datasets(exp):
+    ex = config["experiments"][exp]
+    return [
+        f"{sc}_noise{fmt_noise(nz)}_seed{sd}"
+        for sc in ex["scenarios"]
+        for nz in ex["noise_levels"]
+        for sd in config["seeds"]
+    ]
+
+wildcard_constraints:
+    exp      = "|".join(EXPS),
+    scenario = "[A-Za-z0-9]+(_[a-z]+)?",
+    noise    = "[0-9.]+",
+    seed     = "[0-9]+",
+    table    = "|".join(TABLES),
+
+# =========================================================================
+# サブワークフロー読み込み
+# =========================================================================
+include: "revision_setup.smk"
+include: "revision_simulate.smk"
+include: "revision_analysis.smk"
+include: "revision_evaluation.smk"
+include: "revision_cost.smk"
+include: "revision_plot.smk"
+
+# =========================================================================
+# トップターゲット
+# =========================================================================
+rule all:
+    input:
+        expand(REV + "/tables/{table}.tsv", table=TABLES),
+        REV + "/tables/cost.tsv",
+        "plot/Figures/revision/tables/summary.tsv",
+        "plot/Figures/revision/FigR1_granularity.png",

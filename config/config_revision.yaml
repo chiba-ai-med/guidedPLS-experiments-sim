@@ -1,0 +1,133 @@
+# =============================================================================
+# guided-PLS simulation benchmark — Major Revision 追加実験の設定
+# =============================================================================
+#
+# 実行例:
+#   snakemake -s workflow/Snakefile_revision --cores 16 -p
+#
+# 既存 Figure 2 用の config/config.yaml と output/{sim,analysis,evaluation} には
+# 一切触れない。出力はすべて output/revision/ と plot/Figures/revision/ 以下。
+# =============================================================================
+
+# =========================================================================
+# R パッケージ (private library; conda env の guidedPLS v1.2.0 は変更しない)
+#   v1.2.0 の sumcor=TRUE (Metadata-guided CCA) は geigen が複素型を返して
+#   エラーになるため、修正済みの v1.2.1 を固定 SHA で導入する。
+# =========================================================================
+rlib: "output/revision/Rlib"
+guidedpls_sha: "ab5a14ebba10231fefc1c4d10a108841498f434b"   # rikenbit/guidedPLS v1.2.1
+itensor_sha:   "9d33b60229608b5bc725dd6946572457521a33d3"   # rikenbit/iTensor   v1.0.8
+
+# =========================================================================
+# 全実験共通
+# =========================================================================
+n_features_x1: 500            # 既存と同じ
+n_features_x2: 400            # 既存と同じ
+latent_within_sd: 0.3         # クラス内の潜在ばらつき (既存 simulate_data.R と同じ)
+eval_knn_k: 5                 # 既存と同じ
+cca_lambda: 1.0e-6            # guidedPLS(sumcor=TRUE) のパッケージ既定値
+seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+
+# 手法名:
+#   gpls        guidedPLS::guidedPLS()            (既存手法, unnormalized)
+#   gpls_sqrt   クラスサイズの平方根で正規化      (実験側レプリカ)
+#   gpls_mean   クラスサイズで正規化 (= クラス平均) (実験側レプリカ)
+#   aggpca      Metadata-aggregated PCA, 単位ノルム loading で射影
+#   aggpca_ls   Metadata-aggregated PCA, 最小二乗射影
+#   gcca        guidedPLS::guidedPLS(sumcor=TRUE)  (パッケージそのまま)
+#   gcca_pos    同じ一般化固有値問題で正の固有値のみ選択 (実験側)
+#   gcca_pos_l<lambda>  正則化 lambda の感度
+
+experiments:
+
+  # -----------------------------------------------------------------------
+  # A1. metadata の粒度 (潜在クラス構造は固定)            — Reviewer 1 Major 7
+  #   真のクラス: 20 (階層 3 → 5 → 10 → 20)。metadata は各階層のラベル。
+  #   データ X は 4 つの metadata variant (K3/K5/K10/K20) で完全に共通。
+  # -----------------------------------------------------------------------
+  gran_fixed:
+    noise_levels: [0.4, 0.8, 1.2]
+    k_max: 10                  # = latent_dim
+    methods: [gpls, gpls_mean, aggpca, aggpca_ls, gcca, gcca_pos]
+    scenarios:
+      hier:
+        mode: hierarchy
+        levels: [3, 5, 10, 20]
+        level_sd: [2.0, 1.4, 1.0, 0.7]   # 各階層で親中心に加える SD
+        n_per_fine: 30                   # 20 × 30 = 600 samples / modality
+        latent_dim: 10
+
+  # -----------------------------------------------------------------------
+  # A2. カテゴリ数 (真のクラス数 = metadata のカテゴリ数)   — Reviewer 1 Major 7
+  #   N = 600, p, noise, latent_dim は固定。クラス数だけを変える
+  #   (課題の難易度自体も変わる。A1 と対比して読む)。
+  # -----------------------------------------------------------------------
+  gran_matched:
+    noise_levels: [0.4, 0.8, 1.2]
+    k_max: 10
+    methods: [gpls, gpls_mean, aggpca, aggpca_ls, gcca, gcca_pos]
+    scenarios:
+      K3:  {mode: flat, latent_dim: 10, center_sd: 2.0,
+            sizes_x1: [200, 200, 200], sizes_x2: [200, 200, 200]}
+      K5:  {mode: flat, latent_dim: 10, center_sd: 2.0,
+            sizes_x1: [120, 120, 120, 120, 120], sizes_x2: [120, 120, 120, 120, 120]}
+      K10: {mode: flat, latent_dim: 10, center_sd: 2.0,
+            sizes_x1: [60, 60, 60, 60, 60, 60, 60, 60, 60, 60],
+            sizes_x2: [60, 60, 60, 60, 60, 60, 60, 60, 60, 60]}
+      K20: {mode: flat, latent_dim: 10, center_sd: 2.0,
+            sizes_x1: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+            sizes_x2: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30]}
+
+  # -----------------------------------------------------------------------
+  # B/C. クラスサイズ不均衡 × metadata 正規化   — Reviewer 1 Major 7, Reviewer 2 Major 1
+  #   K = 5, N = 500 / modality (既存と同じ) を固定し、クラスサイズ分布だけ変える。
+  #   *_same : 両モダリティで同じ分布
+  #   *_diff : X2 は X1 の逆順 (X1 の最多クラスが X2 の最少クラス)
+  # -----------------------------------------------------------------------
+  imbalance:
+    noise_levels: [0.4, 0.8, 1.2]
+    k_max: 5
+    methods: [gpls, gpls_sqrt, gpls_mean, aggpca, aggpca_ls, gcca, gcca_pos,
+              gcca_pos_l0.01, gcca_pos_l1, gcca_pos_l100]
+    scenarios:
+      balanced:      {mode: flat, latent_dim: 5, center_sd: 2.0,
+                      sizes_x1: [100, 100, 100, 100, 100], sizes_x2: [100, 100, 100, 100, 100]}
+      moderate_same: {mode: flat, latent_dim: 5, center_sd: 2.0,
+                      sizes_x1: [180, 130, 95, 60, 35],    sizes_x2: [180, 130, 95, 60, 35]}
+      moderate_diff: {mode: flat, latent_dim: 5, center_sd: 2.0,
+                      sizes_x1: [180, 130, 95, 60, 35],    sizes_x2: [35, 60, 95, 130, 180]}
+      high_same:     {mode: flat, latent_dim: 5, center_sd: 2.0,
+                      sizes_x1: [320, 100, 50, 20, 10],    sizes_x2: [320, 100, 50, 20, 10]}
+      high_diff:     {mode: flat, latent_dim: 5, center_sd: 2.0,
+                      sizes_x1: [320, 100, 50, 20, 10],    sizes_x2: [10, 20, 50, 100, 320]}
+
+  # -----------------------------------------------------------------------
+  # D. metadata の品質 (既存 Figure 2 の拡張)                — Reviewer 2 Major 3
+  #   データは既存 src/simulate_data.R を同じ引数・同じ seed で再実行して作る
+  #   (config/config.yaml の規模パラメータを使用 → seed 1–5 は既存と同一入力)。
+  #   metadata: 既存の correct / partial (50%) / random に加え、
+  #             誤ラベル率 fractions の段階的スイープ。
+  #   paired PLS (positive control) も既存と同じ計算で維持。
+  # -----------------------------------------------------------------------
+  corruption:
+    noise_levels: [0.2, 0.4, 0.6, 0.8]      # 既存と同じ
+    k_max: 5                                # 既存 guidedpls_r
+    pls_paired: true
+    fractions: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
+    methods: [gpls, gpls_mean, aggpca, aggpca_ls, gcca, gcca_pos,
+              gcca_pos_l0.01, gcca_pos_l1, gcca_pos_l100]
+    scenarios:
+      base: {mode: existing}
+
+# =========================================================================
+# E. 計算コスト (1 手法 1 プロセス; 時間とピーク RSS)        — Reviewer 3
+#   N = 500 / modality, K = 5, noise = 0.8。特徴量数 p1 (p2 = 0.8 p1) を変える。
+#   BLAS は 1 スレッドに固定。
+# =========================================================================
+cost:
+  p1: [500, 1000, 2000, 4000]
+  reps: [1, 2, 3]
+  methods: [gpls, gpls_irlba, aggpca, gcca, gcca_pos]
+  n_per_class: 100
+  n_classes: 5
+  noise: 0.8
