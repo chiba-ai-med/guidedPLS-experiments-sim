@@ -96,8 +96,11 @@ for (variant in names(sim$meta)) {
 # paired 参照 (metadata を使わない。paired データがあるときのみ)
 if (!is.null(sim$paired) && isTRUE(ex$pls_paired)) {
   r <- timed_fit(function() fit_pls_paired(sim$paired$X1, sim$paired$X2, k_max))
-  scores[["paired"]] <- list(pls_paired = list(K = r$fit$trunc(k_max),
-                                               Km1 = r$fit$trunc(k_max)))
+  # 潜在次元数は他の手法と同じ規則 (K = 正しい metadata のカテゴリ数)。
+  # Km1 は Figure 2 (config.yaml の guidedpls_r = K - 1) と同じ成分数になる。
+  K_ref <- sim$meta[["correct"]]$K
+  scores[["paired"]] <- list(pls_paired = list(K = r$fit$trunc(min(k_max, K_ref)),
+                                               Km1 = r$fit$trunc(min(k_max, K_ref - 1))))
   add_fit_row("paired", "pls_paired", NA, k_max, r)
 }
 

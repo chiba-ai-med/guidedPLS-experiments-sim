@@ -1,41 +1,78 @@
-# Revision 追加シミュレーション:結果と考察
+# Revision 追加シミュレーション:結果と考察(最終版)
 
-Bioinformatics BIOINF-2026-2613(Major Revision)の査読コメントに対応する追加シミュレーションのまとめです。原稿と Response to Reviewers の根拠資料として使うことを想定しています。
+Bioinformatics BIOINF-2026-2613(Major Revision)の査読コメントに対応する追加シミュレーションのまとめです。原稿と Response to Reviewers の根拠資料として使います。このリポジトリでの追加解析は本版で終了です。
 
-- 実行日:2026-12-08(千葉大サーバ、計画停電 12/18–22 の前に完了)
-- 再現:`snakemake -s workflow/Snakefile_revision --cores 16 -p`
+- 追加実験の実行日:2026-12-08。最終修正:2026-12-09
 - 定式化と実装の詳細:`docs/revision_methods_formulation.md`
 - 数値の出典:`plot/Figures/revision/tables/`(本文の値は特記しない限り 20 seed の平均と 95% 信頼区間)
+- 再現方法と使用バージョン:11 章
 
 ## 1. 要点
 
-1. **guided-PLS は単純なベースライン(Metadata-aggregated PCA)を上回りませんでした。** 均衡データではほぼ同等(kNN 精度の差は 0.01 未満)ですが、ほとんどの条件で aggregated PCA が同等かわずかに上で、モダリティ間でクラスサイズ分布が逆転する条件では、最小二乗射影を使う aggregated PCA が大きく上回ります(macro-F1 0.95 対 0.67)。Reviewer 2 の「SVD ベースの潜在構造とラベル利用のどちらが効いているのか」には、「このシミュレーションではラベルによる集約が性能のほぼ全てを説明する」と答えることになります。
-2. **有効な成分数はメタデータのカテゴリ数 K で決まります。** cross-association 行列のランクは全データセットでちょうど K−1 でした。真のクラスが 20 あっても K=3 のメタデータでは 2 成分しか得られず、細かいクラスの kNN 精度は 0.42 に留まります。粗いクラスの復元には K=5 で十分です(0.99)。
-3. **現在の guided-PLS はクラスサイズで正規化しておらず、不均衡時に少数クラスの性能が落ちます。** 平方根正規化が 3 条件の中で最も安定していました。平均正規化は両モダリティの分布が同じなら最良ですが、逆転していると非正規化より悪化します。
-4. **パッケージに正規化した Y を渡しても効きません**(内部の行標準化で打ち消される)。正規化を使うにはパッケージ側にオプションが必要です。
-5. **Metadata-guided CCA(`sumcor=TRUE`)は現状では比較対象として成立しません。** v1.2.0 は実行時エラー、v1.2.1 は動きますが ± 固有値対を重複して選ぶため kNN 精度がチャンスレベルです。固有値選択を直した版でも、既定の正則化ではメタデータの誤りに極端に弱く、正則化を強めると PLS に近づきます。
-6. **既存 Figure 2 の第 5 成分は数値的に不定です。** K=5 でランクは 4 なので、`k=5` の第 5 成分は特異値 1e-13 の方向です。指標への影響は小さいものの、`k = K−1` に改めることを勧めます。
-7. **計算コスト**は aggregated PCA が最小です。guided-PLS は既定の full SVD だと特徴量数の 3 乗で増えますが、切断 SVD(`fullrank=FALSE`)なら 7,200 特徴量で 1.7 秒です。CCA は 525 秒、4.2 GB でした。
+1. **guided-PLS は Metadata-aggregated PCA を上回りませんでした。この結果をそのまま採用します。** 均衡データではほぼ同等(kNN 精度の差は 0.01 未満)で、K が小さいときと不均衡のときは aggregated PCA が上です。モダリティ間でクラスサイズ分布が逆転する条件では、最小二乗射影の aggregated PCA が大きく上回ります(macro-F1 0.95 対 0.67)。guided-PLS に有利な結果を得るための追加シミュレーションは行っていません。
+2. **有効な成分数はメタデータのカテゴリ数 K で決まります。** cross-association 行列の数値ランクは全データセットでちょうど K−1 でした。真のクラスが 20 あっても K=3 のメタデータでは 2 成分しか得られず、細かいクラスの kNN 精度は 0.42 に留まります。粗いクラスの復元には K=5 で十分です(0.99)。
+3. **現行の guided-PLS はクラスサイズで正規化しておらず、不均衡時に少数クラスの性能が落ちます。** 実験側で実装した 3 条件(非正規化、平方根、平均)の中では、平方根正規化が今回の不均衡シミュレーションで比較的安定していました。パッケージの仕様と既定値は変更していません。
+4. **Figure 2 の潜在次元数を 5 から 4 に変更しました。** K=5 でランクは 4 なので、第 5 成分は数値的に不定でした。ARI、NMI、kNN 精度の変化は小さく、結論は変わりません(3 章)。
+5. **Metadata-guided CCA は比較対象から除外しました。** 検討した結果、実装上の問題、正則化パラメータへの強い依存、計算コストが確認されたためです。結果とコードは保存しています(7.1)。
+6. **Multi-block PLS の追加実験は行いません。** 対応するサンプルが必要で diagonal integration に直接使えず、カテゴリ集約行列に適用すると guided-PLS と等価になるためです(7.2)。
+7. **計算コスト**は aggregated PCA が最小です。guided-PLS は既定の full SVD だと特徴量数の 3 乗で増えますが、切断 SVD(`fullrank=FALSE`)なら 7,200 特徴量で 1.7 秒です。
 
-判断が必要な点は 9 章にまとめています。
+## 2. 方針の決定事項(2026-12-09 著者決定)
 
-## 2. 既存実装の確認結果
+| 項目 | 決定 | 本リポジトリでの反映 |
+|---|---|---|
+| Metadata-guided CCA | 改訂論文の比較対象から除外。追加実験とパッケージ側の不具合修正はしない。コード、計算結果、λ の感度解析は保存 | 掲載用の図と表から除外し、`plot/Figures/revision/archive_guided_cca/` に分離。コードは `src/revision/methods.R` に残す |
+| Multi-block PLS | 追加実験なし。理由を Response to Reviewers で説明 | 7.2 と `revision_methods_formulation.md` 5 章に記録 |
+| Metadata-aggregated PCA、同 (LS) | 比較対象として維持。guided-PLS が上回らなかった結果もそのまま採用 | 図表に掲載。他リポジトリ向けの仕様を `revision_methods_formulation.md` 3 章に記載 |
+| メタデータの正規化 | 3 条件の比較結果を維持。パッケージの仕様と既定値は変更しない | 正規化版が実験側の変種であることを本書、定式化の文書、README に明記 |
+| Figure 2 の潜在次元数 | 5 → 4 | `config/config.yaml` の `guidedpls_r: 4`。改訂前の図と結果は `plot/Figures/archive_fig2_k5/` |
+| 再現性 | `evaluate.R` の k-means の seed を固定。README と CLAUDE.md を実装に合わせる。conda 環境の guidedPLS は v1.2.0 のまま | 3 章、11 章 |
 
-| 項目 | 既存実験(Figure 2)の設定 |
-|---|---|
-| データ | 5 クラス × 100 サンプル、特徴量 500 / 400、潜在次元 5、ノイズ SD 0.2–0.8、seed 1–5 |
-| 潜在次元数 | `k = min(guidedpls_r, ncol(Y))` = 5。評価ラベルは使っていない |
-| 乱数 seed | シミュレーションは `set.seed(seed)`。**`evaluate.R` の k-means は seed 未指定** |
-| クラスタリング | k-means(`centers` = 真のクラス数、`nstart = 20`、`iter.max = 100`) |
-| kNN | k = 5、ユークリッド距離、多数決。X1→X2 と X2→X1 の両方向を計算し平均 |
-| パッケージ | conda 環境は guidedPLS v1.2.0 |
+## 3. 既存 Figure 2 の修正
 
-確認の過程で分かったこと:
+**変更点**
 
-- **再現性**:既存スコアの第 1–4 成分は 1e-14 の精度で再現します。第 5 成分はパッケージの版によって変わります(ランク落ちのため)。Reviewer 1 Minor 2(seed の明示)には、シミュレーションの seed は明示済みで、評価の k-means だけが未固定だったと答えられます。追加実験の評価では固定しました。
-- **README と実装の食い違い**:`README.md` は `partial_noise_fraction` の既定値を 0.3 と書いていますが `config.yaml` は 0.5 です。`README.md` と `CLAUDE.md` は unguided の `pls` 条件に触れていますが、実際の条件は `pls_paired` です。今回は直していません。
+| 項目 | 改訂前 | 改訂後 |
+|---|---|---|
+| 潜在次元数 `guidedpls_r`(guided-PLS と paired PLS に共通) | 5 | 4(= K−1) |
+| `src/evaluate.R` の k-means | seed 未固定 | `set.seed(データセットの seed)` |
+| シミュレーション条件、入力データ、比較条件 | — | 変更なし(5 クラス × 100、特徴量 500 / 400、ノイズ 0.2–0.8、seed 1–5、`pls_paired` と `guidedpls_{correct, partial, random}`) |
 
-## 3. 実験条件と乱数 seed
+K=5 の cross-association 行列はカテゴリ方向の中心化でランクが 4 になり、第 5 成分の特異値は最大特異値の 1e-13 倍で、方向は数値的に不定でした。paired PLS も、クラス中心が張る空間は 4 次元なので同じ 4 成分に揃えています。
+
+**影響**(ノイズ SD 0.8、X1 と X2 の平均、5 seed の平均)
+
+| 条件 | 指標 | k=5、seed 未固定(改訂前) | k=5、seed 固定 | k=4、seed 固定(改訂後) |
+|---|---|---|---|---|
+| guided-PLS(correct) | ARI | 0.940 | 0.940 | 0.940 |
+| | NMI | 0.931 | 0.931 | 0.930 |
+| | kNN 精度 | 0.966 | 0.966 | 0.969 |
+| | latent correlation | 0.485 | 0.485 | 0.590 |
+| guided-PLS(partial) | ARI | 0.638 | 0.638 | 0.639 |
+| | kNN 精度 | 0.777 | 0.777 | 0.793 |
+| | latent correlation | 0.465 | 0.465 | 0.551 |
+| guided-PLS(random) | ARI | 0.116 | 0.116 | 0.116 |
+| | kNN 精度 | 0.233 | 0.233 | 0.234 |
+| Paired PLS | ARI | 0.761 | 0.761 | 0.770 |
+| | kNN 精度 | 0.902 | 0.902 | 0.902 |
+| | latent correlation | 0.429 | 0.429 | 0.522 |
+
+- **seed 固定の影響**は k-means を使う指標(ARI、NMI、silhouette)だけに出ます。correct と paired PLS では 0、partial で平均 6e-5 以下、random で平均 0.004 以下です。kNN 精度と latent correlation は決定的なので変わりません。
+- **k=5 → 4 の影響**は、全ノイズ水準で ARI と NMI の平均が correct で ±0.001 以内、partial で ±0.005 以内、random で ±0.009 以内、paired PLS で +0.016 以内です。kNN 精度は correct で +0.003 以内、partial で −0.006 〜 +0.015 です。
+- **latent correlation は全条件で約 0.1 上がります**(+0.04 〜 +0.12)。この指標は成分ごとの「真の潜在因子との最大相関」の平均なので、情報を持たない第 5 成分を除くと平均が上がります。silhouette も +0.01 〜 +0.06 上がります。
+- 条件間の順位と Figure 2 の結論(正しいメタデータで paired PLS と同等以上、メタデータの品質が下がると低下、ランダムでチャンスレベル)は変わりません。
+
+Figure 2 の値は、追加実験 D(`corruption`)の同じ seed 1–5 の値(guided-PLS の correct / partial / random と paired PLS、ARI、NMI、kNN 精度)と 1e-15 の精度で一致します。2 つのワークフローは別の版のパッケージを使っていますが、結果は同じです。
+
+全ノイズ水準、全指標の比較は `plot/Figures/supplementary/Fig2_k5_vs_k4_comparison.csv` にあります。改訂前の図、集計表、seed ごとの指標は `plot/Figures/archive_fig2_k5/` に保存しています。
+
+**確認の過程で分かったこと**
+
+- 評価の設定:k-means(`centers` = 真のクラス数、`nstart = 20`、`iter.max = 100`)、kNN は k = 5、ユークリッド距離、多数決で、X1→X2 と X2→X1 の両方向の平均。潜在次元数の決定に評価ラベルは使っていません。
+- guided-PLS のスコアの第 1–4 成分は、パッケージ v1.2.0 と v1.2.1 で 1e-8 以下の差で一致します(T10)。
+- Reviewer 1 Minor 2(seed の明示)には、シミュレーションの seed は明示済みで、未固定だった評価の k-means も固定したと答えられます。
+
+## 4. 実験条件と乱数 seed
 
 | 実験 | データ | 変化させた要因 | ノイズ SD | seed |
 |---|---|---|---|---|
@@ -50,17 +87,18 @@ Bioinformatics BIOINF-2026-2613(Major Revision)の査読コメントに対応す
 - seed はデータ生成の `set.seed(seed)` にそのまま使います。誤ラベルの生成は `set.seed(100000 + 1000·seed + 100·frac)` で、ノイズ水準によらず同じラベルになります。
 - D の seed 1–5 × 4 ノイズ(20 データセット)は既存 `output/sim/` と完全一致することを確認しました。
 - 手法間比較はすべて同一データセット上で行い、1 データセットの全手法を同じプロセスで実行しています。
-- 潜在次元数は全手法共通で `min(k_max, K−1)`(`k_max` は潜在次元の 5 または 10)。既存規則 `min(k_max, K)` の結果も全て表に残しています(列 `k_rule`)。
+- 潜在次元数は全手法共通で `min(k_max, K−1)`(`k_max` は潜在次元の 5 または 10)。参照の paired PLS も同じ規則で、Figure 2 と同じ 4 成分です。改訂前の Figure 2 の規則 `min(k_max, K)` の結果も全て表に残しています(列 `k_rule`)。
 - BLAS は 1 スレッドに固定しました。
-- 全 14,600 fit が正常終了し、欠損値はありません。guided-PLS のレプリカとパッケージの差は最大 2.3e-12 でした。
+- 全 14,600 fit(うち guided-CCA 7,260)が正常終了し、欠損値はありません。guided-PLS のレプリカとパッケージの差は最大 2.3e-12 でした。
+- 比較した手法:guided-PLS(`gpls`)、平方根正規化(`gpls_sqrt`)、平均正規化(`gpls_mean`)、Metadata-aggregated PCA(`aggpca`)、同 LS 射影(`aggpca_ls`)、参照の paired PLS(`pls_paired`、D のみ)。guided-CCA も同じデータで計算しましたが、掲載用の図表には含めていません(7.1)。
 
 データセット一覧は `manifest_datasets.tsv`、ソフトウェアの版は `manifest_software.tsv` にあります。
 
-## 4. 結果
+## 5. 結果
 
 以下、特記しない限りノイズ SD 0.8、`k = min(k_max, K−1)` の値です。他のノイズ水準でも傾向は同じで、補足図と表に載せています。
 
-### 4.1 メタデータの粒度(A1、Figure R1)
+### 5.1 メタデータの粒度(A1、Figure R1)
 
 真の 20 クラスを固定し、メタデータの粒度だけを変えた結果です。
 
@@ -71,8 +109,6 @@ Bioinformatics BIOINF-2026-2613(Major Revision)の査読コメントに対応す
 | guided-PLS | 0.424 [0.403, 0.446] | 0.664 [0.635, 0.692] | 0.831 [0.815, 0.847] | 0.958 [0.953, 0.964] |
 | Aggregated PCA | 0.463 [0.442, 0.483] | 0.694 [0.664, 0.725] | 0.845 [0.826, 0.864] | 0.958 [0.951, 0.965] |
 | Aggregated PCA (LS) | 0.464 [0.445, 0.483] | 0.698 [0.668, 0.729] | 0.855 [0.837, 0.873] | 0.967 [0.963, 0.972] |
-| guided-CCA(パッケージ) | 0.050 | 0.050 | 0.046 | 0.050 |
-| guided-CCA(正の固有値) | 0.169 [0.161, 0.177] | 0.282 [0.274, 0.290] | 0.549 [0.541, 0.557] | 0.978 [0.964, 0.991] |
 
 - 粒度が細かいほど性能が上がります。ARI も同様です(guided-PLS で 0.29 → 0.52 → 0.71 → 0.85)。
 - **粗い 5 クラス**に対する kNN 精度は、K=3 で 0.84、K≥5 で 0.99 以上です。メタデータより細かい構造は復元できませんが、メタデータと同じ粒度までは復元できます。
@@ -92,11 +128,11 @@ Bioinformatics BIOINF-2026-2613(Major Revision)の査読コメントに対応す
 - 成分ごとの相関比 η²(真の 20 クラスに対する)は、K 番目の成分で急落します(K=5 の第 5 成分 0.08、K=10 の第 10 成分 0.04、それ以前は 0.46 以上)。**情報を持つ成分は最大 K−1 個**です。
 - 階層的なデータでは特異値が上位に集中するため、有効ランクは K−1 より小さくなります(K=20 で約 9)。
 
-### 4.2 カテゴリ数(A2、Figure S)
+### 5.2 カテゴリ数(A2、Figure S)
 
-真のクラス数とカテゴリ数を同時に変えた場合、guided-PLS、aggregated PCA、guided-CCA(正の固有値)の kNN 精度は全条件で 0.98 以上でした。この設計では課題が易しすぎて手法差が出ません。K=20 で ARI が 0.93 前後に下がるのは、1 クラス 30 サンプルでの k-means の限界で、全手法に共通です。粒度の影響を見るには A1 の設計が必要でした。
+真のクラス数とカテゴリ数を同時に変えた場合、guided-PLS と aggregated PCA の kNN 精度は全条件で 0.98 以上でした。この設計では課題が易しすぎて手法差が出ません。K=20 で ARI が 0.93 前後に下がるのは、1 クラス 30 サンプルでの k-means の限界で、全手法に共通です。粒度の影響を見るには A1 の設計が必要でした。
 
-### 4.3 クラスサイズ不均衡と正規化(B/C、Figure R2)
+### 5.3 クラスサイズ不均衡と正規化(B/C、Figure R2)
 
 **kNN label-transfer の macro-F1**
 
@@ -107,8 +143,6 @@ Bioinformatics BIOINF-2026-2613(Major Revision)の査読コメントに対応す
 | guided-PLS(mean) | 0.979 | 0.983 | 0.904 | 0.991 | 0.588 |
 | Aggregated PCA | 0.985 | 0.988 | 0.926 | 0.994 | 0.632 |
 | Aggregated PCA (LS) | 0.985 | 0.989 | 0.977 | 0.995 | **0.954** |
-| guided-CCA(正の固有値、λ=1e-6) | 0.672 | 0.727 | 0.693 | 0.618 | 0.545 |
-| guided-CCA(正の固有値、λ=1) | 0.997 | 0.997 | 0.992 | 0.997 | 0.751 |
 
 **正規化の影響**
 
@@ -117,13 +151,13 @@ Bioinformatics BIOINF-2026-2613(Major Revision)の査読コメントに対応す
 - **モダリティ間で分布が逆転**:mean 正規化は非正規化より悪化します(macro-F1 0.588 対 0.667、差 −0.080 [−0.157, −0.002])。参照側で 10 サンプルしかないクラスの accuracy は 0.26–0.37 です。sqrt は +0.148 [+0.087, +0.209] の改善で、3 条件の中では最良でした。
 - 特異値の偏りも正規化で緩和されます。High(同じ)の participation ratio は非正規化 1.22、sqrt 1.74、mean 2.51 で、非正規化では最大クラスがほぼ 1 成分を占有しています。
 
-**他手法との比較**
+**Aggregated PCA との比較**
 
 - Aggregated PCA の最小二乗射影は全条件で最も安定で、High(逆順)でも macro-F1 0.954、最悪クラスの accuracy 0.97 です。guided-PLS との差は +0.286 [+0.221, +0.352] です。
 - 単位ノルム射影の aggregated PCA は mean 正規化の guided-PLS と同じ弱点を持ちます(High 逆順で 0.632)。違いを生むのは射影の方法で、カテゴリ重心をモダリティ間で一致させる最小二乗射影が効いています。
 - High(逆順)のクラスタリング指標(ARI)は逆の傾向で、mean 正規化 guided-PLS が 0.954、aggregated PCA (LS) が 0.693 です。モダリティ内の構造とモダリティ間の対応とで、有利な手法が入れ替わります。
 
-### 4.4 メタデータの品質(D、Figure R3)
+### 5.4 メタデータの品質(D、Figure R3)
 
 **kNN label-transfer 精度**
 
@@ -132,18 +166,14 @@ Bioinformatics BIOINF-2026-2613(Major Revision)の査読コメントに対応す
 | guided-PLS | 0.979 [0.972, 0.986] | 0.912 [0.888, 0.936] | 0.802 [0.757, 0.847] | 0.215 [0.184, 0.246] |
 | Aggregated PCA | 0.985 [0.980, 0.990] | 0.920 [0.900, 0.941] | 0.815 [0.775, 0.855] | 0.216 [0.181, 0.251] |
 | Aggregated PCA (LS) | 0.985 [0.980, 0.990] | 0.925 [0.904, 0.946] | 0.817 [0.775, 0.860] | 0.217 [0.181, 0.252] |
-| guided-CCA(パッケージ) | 0.200 | 0.200 | 0.200 | 0.200 |
-| guided-CCA(正の固有値、λ=1e-6) | 0.734 [0.688, 0.779] | 0.513 [0.484, 0.542] | 0.338 [0.316, 0.359] | 0.198 |
-| guided-CCA(正の固有値、λ=100) | 0.985 [0.980, 0.990] | 0.921 [0.900, 0.943] | 0.807 [0.763, 0.851] | 0.214 |
-| Paired PLS(参照) | 0.933 [0.911, 0.956] | — | — | — |
+| Paired PLS(参照、4 成分) | 0.931 [0.908, 0.953] | — | — | — |
 
 - guided-PLS と aggregated PCA は**メタデータ品質への依存性がほぼ同じ**です。誤ラベル率 40% までは緩やかに低下し(0.98 → 0.87)、60% を超えると急落、ランダムでチャンスレベル(0.2)になります。
 - aggregated PCA (LS) は全域でわずかに上です。差はノイズ 0.8 で +0.006(誤ラベル 0%)から +0.023(60%)、ノイズ 0.2–0.4 の誤ラベル 60% では +0.07〜+0.08 に広がります。
-- 正しいメタデータでは、guided-PLS も aggregated PCA も paired PLS の参照を上回ります(ノイズ 0.8 で 0.98 対 0.93)。既存 Figure 2 の主張は維持されます。
-- **guided-CCA は既定の λ=1e-6 で誤ラベルに極端に弱く**、10% の誤ラベルで ARI が 0.99 から 0.77、30% で 0.39 に落ちます。n ≈ p で共分散行列がほぼ特異なため、誤ったラベルにも過適合します。λ を 100 まで上げると guided-PLS とほぼ同じ曲線になります(Figure S)。
-- 既存規則 `k=5` と `k=4` の差は guided-PLS では小さい(kNN 0.978 対 0.979)ものの、aggregated PCA (LS) は不定な第 5 成分で ARI が 0.970 から 0.765 に落ちます。成分数は K−1 までに制限すべきです。
+- 正しいメタデータでは、guided-PLS も aggregated PCA も paired PLS の参照を上回ります(ノイズ 0.8 で 0.98 対 0.93)。Figure 2 の主張は維持されます。
+- `k=5` と `k=4` の差は guided-PLS では小さい(kNN 0.978 対 0.979)ものの、aggregated PCA (LS) は不定な第 5 成分で ARI が 0.970 から 0.765 に落ちます。成分数は K−1 までに制限する必要があり、Figure 2 もこれに合わせました(3 章)。
 
-### 4.5 計算コスト(E、Figure R4)
+### 5.5 計算コスト(E、Figure R4)
 
 N=500、1 スレッド、fit のみの時間とプロセスのピーク RSS です。
 
@@ -152,126 +182,222 @@ N=500、1 スレッド、fit のみの時間とプロセスのピーク RSS で�
 | Aggregated PCA | 0.08 s | 0.08 s | 0.11 s | 0.19 s | 225 MB |
 | guided-PLS(切断 SVD、`fullrank=FALSE`) | 0.11 s | 0.28 s | 0.71 s | 1.7 s | 357 MB |
 | guided-PLS(full SVD、既定) | 0.17 s | 1.2 s | 7.9 s | 69 s | 712 MB |
-| guided-CCA(正の固有値) | 0.32 s | 2.5 s | 8.8 s | 99 s | 872 MB |
-| guided-CCA(パッケージ) | 2.2 s | 14 s | 54 s | 526 s | 4,201 MB |
 
 - カテゴリ数 K は計算時間にほぼ影響しません(K=3–20 で guided-PLS は 0.19–0.26 秒)。
 - guided-PLS は既定で p1 × p2 行列の full SVD を行うため特徴量数の 3 乗で増えます。ランクは K−1 しかないので、切断 SVD で十分です。
 - aggregated PCA は K × (p1+p2) 行列の SVD だけなので最も軽く、p1 × p2 行列を作りません。
-- guided-CCA は (p1+p2) 次元の非対称固有値問題を解くため、最も重くなります。
 
-## 5. guided-PLS が優位な条件、優位でない条件
+## 6. guided-PLS が優位な条件、優位でない条件
 
 **優位、または同等**
 
-- 正しいメタデータがあれば、対応のあるサンプルを使う paired PLS と同等以上(4.4)。
-- guided-CCA に対しては、パッケージ版、修正版(既定 λ)のどちらにも全条件で優位。メタデータに誤りがあるときの差が特に大きい。
-- 逆順の不均衡でのクラスタリング指標(ARI)は、mean 正規化 guided-PLS が aggregated PCA (LS) を上回る(0.954 対 0.693)。
+- 正しいメタデータがあれば、対応のあるサンプルを使う paired PLS と同等以上(5.4)。
+- 均衡データでは aggregated PCA とほぼ同等(kNN 精度の差 0.01 未満)。
+- 逆順の不均衡でのクラスタリング指標(ARI)は、mean 正規化 guided-PLS が aggregated PCA (LS) を上回る(0.954 対 0.693)。ただし mean 正規化は実験側の変種で、パッケージの標準動作ではありません。
 - 切断 SVD を使えば計算コストは aggregated PCA に次いで小さい。
 
 **優位でない**
 
 - **Aggregated PCA に対する優位性は、どの条件でも確認できませんでした。** 均衡データでは同等、K が小さいときと不均衡のときは aggregated PCA が上です。
 - メタデータより細かい構造は復元できません(K=3 で 20 クラスの kNN 精度 0.42)。
-- 非正規化のままだと少数クラスの性能が落ちます。
+- 非正規化(パッケージの標準動作)のままだと少数クラスの性能が落ちます。
 - モダリティ間でクラス分布が大きく異なる場合、cross-modal の label transfer はどの正規化でも低下します(最良の sqrt で macro-F1 0.82)。
 - メタデータがランダムなら整合は得られません(全手法共通)。
 
 **解釈上の注意**
 
-このシミュレーションは「クラス中心+等方的なノイズ」という単純な生成モデルで、クラス平均が十分統計量に近い設定です。aggregated PCA に有利な設計であり、実データ(特徴量ごとにスケールが違う、クラス内構造がある、疎である)で同じ結論になるとは限りません。実データでの aggregated PCA との比較は、姉妹リポジトリ(sc、bulk)で別途必要です。
+このシミュレーションは「クラス中心+等方的なノイズ」という単純な生成モデルで、クラス平均が十分統計量に近い設定です。aggregated PCA に有利な設計であり、実データ(特徴量ごとにスケールが違う、クラス内構造がある、疎である)で同じ結論になるとは限りません。実データでの比較は他のベンチマークリポジトリで行います。
 
-## 6. 査読コメントとの対応
+## 7. 検討したが採用しなかった手法
+
+### 7.1 Metadata-guided CCA(比較対象から除外)
+
+**判断**:改訂論文の比較対象に含めません。Response to Reviewers では、実際に検討したものの、以下の理由で採用しなかったと説明する予定です。Reviewer 2 は Metadata-guided CCA を比較候補として例示しているだけで、必須の要求ではありません。また、diagonal integration に対応する guided-CCA は標準的な CCA をそのまま適用したものではなく、独自に定式化した派生手法です。
+
+**根拠**(数値は `plot/Figures/revision/archive_guided_cca/` の表と図)
+
+| 理由 | 確認した事実 |
+|---|---|
+| 実装上の問題 | パッケージ v1.2.0 の `guidedPLS(sumcor=TRUE)` は実行時エラーで停止する(一般化固有値問題の解が複素型で返る)。v1.2.1 は動くが、±ρ の固有値対を両方選ぶため k 成分に独立な方向が ⌈k/2⌉ 個しかなく、対の片方はモダリティ間で符号が反転する。その結果、kNN label-transfer 精度は全条件でチャンスレベル(5 クラスで 0.200、20 クラスで 0.050) |
+| 高次元での正則化パラメータへの強い依存 | n ≈ p では共分散行列がほぼ特異(最小固有値 1e-17 程度)。固有値選択を直した実験側の版でも、kNN 精度(正しいメタデータ / 誤ラベル 30% / 50%)は λ によって大きく変わる:λ=1e-6(既定)で 0.734 / 0.513 / 0.338、λ=0.01 で 1.000 / 0.662 / 0.407、λ=1 で 0.997 / 0.781 / 0.536、λ=100 で 0.985 / 0.921 / 0.807(guided-PLS は 0.979 / 0.912 / 0.802)。正しいメタデータでは小さい λ が良く、誤ラベルがあると大きい λ が必要で、評価ラベルなしに選べる単一の λ がない。λ→∞ では PLS に近づき、λ=100 の曲線は guided-PLS とほぼ同じになる |
+| 計算コスト | 7,200 特徴量、N=500 で、パッケージ版は 526 秒・ピーク 4.2 GB、実験側の版は 99 秒・0.87 GB。guided-PLS(切断 SVD)は 1.7 秒・0.36 GB、aggregated PCA は 0.19 秒・0.23 GB |
+
+**保存しているもの**
+
+- コード:`src/revision/methods.R` の `fit_gcca_pkg()`、`fit_gcca_pos()`。極小テスト T7、T8。ワークフローは guided-CCA も計算する。
+- 結果:`plot/Figures/revision/archive_guided_cca/tables/`(guided-CCA の行だけを集めた集計表)、同フォルダの図(guided-CCA を含む版の Figure R1–R4、補足図、λ の感度 `FigS_cca_lambda`)。
+- 定式化:`revision_methods_formulation.md` 4 章。
+
+追加実験とパッケージ側の不具合修正は行いません。
+
+### 7.2 Multi-block PLS(追加実験なし)
+
+**判断**:追加実験は行わず、理由を Response to Reviewers で説明する予定です。
+
+**理由**
+
+1. 標準的な Multi-block PLS は、全ブロックで対応する観測サンプルを必要とします。diagonal integration ではサンプルがモダリティ間で対応しないため、直接は適用できません。
+2. メタデータで集約した 2 つの行列(K 行)に PLS-SVD を適用する場合、中心化と重み付けの条件によっては guided-PLS と数学的に等価になります。具体的には、guided-PLS は「行標準化したデータをカテゴリ和で集約し、特徴量ごとにカテゴリ方向で中心化して SD で割った 2 つの行列」への PLS-SVD と一致します(`revision_methods_formulation.md` 5 章)。集約をカテゴリ平均にしたものは、本実験の mean 正規化 guided-PLS です。
+
+したがって、この比較は guided-PLS 自身またはその正規化変種との比較になり、独立したベースラインになりません。対応のあるサンプルを使う 2 ブロック PLS は、参照(paired PLS)として Figure 2 と Figure R3 に含めています。
+
+## 8. Metadata-aggregated PCA を他のリポジトリで使うための仕様
+
+数式、中心化、スケーリング、潜在次元数、最小二乗射影の方法は `revision_methods_formulation.md` の 3 章(3.1–3.4)にまとめました。要点だけ再掲します。
+
+| 項目 | 仕様 |
+|---|---|
+| 実装 | `src/revision/methods.R` の `fit_aggpca(X1, X2, Y1, Y2, k, proj)`。`proj = "unit"` が Metadata-aggregated PCA、`proj = "ls"` が同 (LS) |
+| 入力 | guided-PLS と同じ `X1`, `X2`(サンプル × 特徴量)と one-hot の `Y1`, `Y2`(カテゴリの列順を揃える) |
+| 集約と中心化 | カテゴリ平均を計算し、カテゴリ平均の単純平均で中心化(サンプル平均ではない) |
+| スケーリング | モダリティごとに Frobenius ノルムで割る。特徴量ごとの標準化はしない |
+| 分解 | `[B1 B2]`(K × (p1+p2))の SVD。右特異ベクトルを `L1`, `L2` に分割 |
+| 潜在次元数 | `min(k_max, K−1)`。評価ラベルは使わない |
+| 射影 | サンプルを同じ平均とノルムで変換してから、単位ノルムの loading(`unit`)または `L (LᵀL)⁻¹`(`ls`)を掛ける。`LᵀL` は k を決めてから計算 |
+| 実データでの注意 | 共通カテゴリに絞ってから渡す。疎行列は密にせず射影後に平均分を引く |
+| 確認 | T6(LS 射影で両モダリティのカテゴリ重心が一致) |
+
+## 9. 査読コメントとの対応
 
 | コメント | 対応する実験・資料 | 使える結果 |
 |---|---|---|
 | R1 Major 1(導出) | `revision_methods_formulation.md` 1 章 | パッケージの実際の計算手順と要素ごとの定義。導出自体は原稿側の作業 |
 | R1 Major 2(スコアの定義) | 同 1 章 手順 7 | サンプル単位スコアは $Z_m = X_m W_m$。パッケージの `scoreX1/2` がこれに当たる |
-| R1 Major 4(kNN とクラスタリング) | 同 6 章、本書 2 章 | k-means(nstart 20)、kNN k=5、両方向の平均 |
-| R1 Major 6、R3(Seurat との比較) | 4.5 | 特徴量対応が不要で軽量という位置づけの根拠(切断 SVD で 7,200 特徴量 1.7 秒) |
-| **R1 Major 7(粒度と不均衡)** | A1、A2、B/C。Figure R1、R2 | ランクはちょうど K−1。有効成分数は K−1 まで。不均衡では少数クラスが落ち、sqrt 正規化で緩和 |
-| R1 Minor 2(seed) | 本書 2、3 章、`manifest_*.tsv` | 全実験の seed を記録。評価の k-means も固定 |
-| **R2 Major 1(cross-association の定義、クラスサイズ)** | `revision_methods_formulation.md` 1–2 章、B/C | 要素ごとの定義。重みは $n_{1k} n_{2k}$ で非正規化。不均衡時の偏りを定量化 |
-| **R2 Major 3(メタデータのみのベースライン、guided CCA)** | A–D 全実験。Figure R1–R3 | aggregated PCA と guided-CCA を同一データで比較。**guided-PLS は aggregated PCA を上回らない** |
-| R2 Major 5(指標の定義) | `revision_methods_formulation.md` 6 章 | kNN の k と方向、ARI / NMI の定義 |
+| R1 Major 4(kNN とクラスタリング) | 同 7 章、本書 3 章 | k-means(nstart 20、seed 固定)、kNN k=5、両方向の平均 |
+| R1 Major 6、R3(Seurat との比較) | 5.5、Figure R4 | 特徴量対応が不要で軽量という位置づけの根拠(切断 SVD で 7,200 特徴量 1.7 秒) |
+| **R1 Major 7(粒度と不均衡)** | A1、A2、B/C。Figure R1、R2 | ランクはちょうど K−1。有効成分数は K−1 まで。不均衡では少数クラスが落ち、実験側の sqrt 正規化で緩和 |
+| R1 Minor 2(seed) | 本書 3、4 章、`manifest_*.tsv` | 全実験の seed を記録。評価の k-means も固定(Figure 2 を含む) |
+| **R2 Major 1(cross-association の定義、クラスサイズ)** | `revision_methods_formulation.md` 1–2 章、B/C、Figure R2 | 要素ごとの定義。重みは $n_{1k} n_{2k}$ で非正規化。不均衡時の偏りを定量化。正規化 3 条件の比較 |
+| **R2 Major 3(メタデータのみのベースライン)** | A–D 全実験。Figure R1–R3 | Metadata-aggregated PCA と同一データで比較。**guided-PLS は aggregated PCA を上回らない**(そのまま報告) |
+| R2 Major 3(guided CCA) | 7.1、`archive_guided_cca/` | 検討したが採用しなかった理由(実装上の問題、正則化への依存、計算コスト)。図表には含めない |
+| R2 / R3(Multi-block PLS などの多ブロック手法) | 7.2、`revision_methods_formulation.md` 5 章 | 対応サンプルが必要で直接適用できない。集約行列に適用すると guided-PLS と等価 |
+| R2 Major 5(指標の定義) | `revision_methods_formulation.md` 7 章 | kNN の k と方向、ARI / NMI の定義 |
 | R3(誤差棒、p 値) | 全 Figure、`paired_differences.tsv` | 20 seed の 95% CI、対応のある差、paired t と Wilcoxon(BH 補正) |
 | R3(計算上の利点) | E。Figure R4 | 時間とピークメモリ |
+| (自主的な修正) | 3 章 | Figure 2 の潜在次元数を K−1 = 4 に修正 |
 
 このリポジトリでは扱えないコメント:R1 Major 3(空間アライメントの写像)、R1 Major 5 と R2 Major 5 後半(factor specificity などの定義)、R2 Major 2(ドナー分割)、R2 Major 4(Pamona)、R3(JIVE、MOCSS などとの比較、Fig 3–5 の統計)、R1 Minor 1(typo)。
 
-## 7. 成果物
+## 10. 原稿執筆時の参照先
+
+**Figure**
+
+| 内容 | ファイル(PDF と PNG) | 対応する本書の節 |
+|---|---|---|
+| Figure 2(k=4 に修正済み) | `plot/Figures/main/Fig2A_latent_scatter`、`Fig2B_metric_bars`、`Fig2C_noise_sweep`、凡例 `Fig2A_legend`、`Fig2_legend_methods` | 3 |
+| メタデータの粒度とランク | `plot/Figures/revision/FigR1_granularity` | 5.1 |
+| クラスサイズ不均衡 × 正規化、クラスごとの精度 | `plot/Figures/revision/FigR2_imbalance` | 5.3 |
+| メタデータの品質 | `plot/Figures/revision/FigR3_metadata_quality` | 5.4 |
+| 計算コスト | `plot/Figures/revision/FigR4_cost` | 5.5 |
+| 補足:粒度の全ノイズ水準、A2、不均衡の全ノイズ水準 | `plot/Figures/revision/FigS_granularity_fixed_knn_acc`、`FigS_granularity_fixed_ARI`、`FigS_granularity_matched`、`FigS_imbalance_all_noise` | 5.1–5.3 |
+
+**集計表**(`plot/Figures/revision/tables/`、guided-CCA を含まない)
+
+| 内容 | ファイル | 主な列 |
+|---|---|---|
+| 平均、SD、95% CI | `summary.tsv` | `exp`, `scenario`, `noise`, `variant`, `K_meta`, `method`, `k_rule`, `truth_level`, `metric`, `mean`, `ci_lo`, `ci_hi` |
+| guided-PLS との対応のある差と検定 | `paired_differences.tsv` | `mean_diff`(手法 − guided-PLS), `ci_lo`, `ci_hi`, `p_t`, `p_wilcoxon`, `p_t_BH`, `p_wilcoxon_BH`, `n_better`, `n_worse` |
+| seed ごとの主要指標 | `metrics_per_seed.tsv.gz` | 再解析用 |
+| クラスごとの精度(不均衡) | `perclass_summary.tsv` | `class`, `direction`, `n_source`, `n_target`, recall の平均と CI |
+| 特異値、ランク、成分 | `spectrum_summary.tsv`、`rank_summary.tsv`、`components_summary.tsv` | |
+| 計算コスト | `cost_summary.tsv`(プロセス単位)、`fit_cost_summary.tsv`(本実験内) | |
+| 条件、seed、ソフトウェア | `manifest_datasets.tsv`、`manifest_design.tsv`、`manifest_software.tsv` | |
+| Figure 2 の数値 | `plot/Figures/supplementary/Fig2_summary_table.csv`、`Fig2_k5_vs_k4_comparison.csv` | |
+
+本文の表を `summary.tsv` から引くときの絞り込み:`k_rule == "Km1"`、`noise == 0.8`。粒度は `exp == "gran_fixed"` で `truth_level`(`L20` など)と `K_meta`、不均衡は `exp == "imbalance"` と `scenario`、メタデータ品質は `exp == "corruption"` と `variant`(`correct`、`frac0.30`、`partial`、`random`)。
+
+**数式**(`docs/revision_methods_formulation.md`)
+
+| 内容 | 章 |
+|---|---|
+| 記法(原稿の記法との対応) | 0 |
+| guided-PLS の計算手順、cross-association 行列の要素ごとの定義、ランク、クラスサイズの寄与、潜在次元数 | 1 |
+| 正規化 3 条件の定義と重み | 2 |
+| Metadata-aggregated PCA と LS 射影 | 3 |
+| guided-CCA(記録) | 4 |
+| Multi-block PLS との等価性 | 5 |
+| 評価指標 | 7 |
+
+**実装コード**
+
+| 内容 | 場所 |
+|---|---|
+| Figure 2 のワークフロー | `workflow/Snakefile`、`config/config.yaml`、`src/{simulate_data,run_guidedpls,run_pls_paired,evaluate,plot_figure2,compare_fig2_k}.R` |
+| 追加実験のワークフロー | `workflow/Snakefile_revision`、`workflow/revision_*.smk`、`config/config_revision.yaml` |
+| 手法(guided-PLS、正規化変種、aggregated PCA、paired PLS、guided-CCA) | `src/revision/methods.R` |
+| 評価指標 | `src/revision/common.R`、`src/revision/evaluate_revision.R` |
+| 統計要約、図 | `src/revision/summarize_revision.R`、`src/revision/plot_revision.R` |
+| 極小テスト | `src/revision/test_tiny.R`(T1–T10) |
+
+## 11. 再現方法と使用バージョン
+
+```bash
+# Figure 2(約 1 分、8 コア)
+snakemake -s workflow/Snakefile --cores 8 -p
+
+# 追加実験(約 30 分、20 コア。output/revision/ に約 4 GB)
+snakemake -s workflow/Snakefile_revision --cores 16 -p
+```
+
+| 実験 | guidedPLS | 入手元 |
+|---|---|---|
+| Figure 2(`workflow/Snakefile`) | v1.2.0 | conda 環境 `r-guidedpls`(R 4.5.1)。**変更していません** |
+| 追加実験(`workflow/Snakefile_revision`) | v1.2.1(commit `ab5a14e`)、iTensor v1.0.8(commit `9d33b60`) | ワークフローが `output/revision/Rlib` に固定 SHA で導入 |
+
+- v1.2.1 を使った理由は guided-CCA(`sumcor=TRUE`)が v1.2.0 でエラーになるためです。guided-PLS 本体のスコアは両版で一致します(T10)。
+- 追加実験は BLAS 1 スレッド固定です。版の記録は `plot/Figures/revision/tables/manifest_software.tsv` にあります。
+- 追加実験のワークフローは極小テスト(T1–T10)が通らないと fit を実行しません。
+- Figure 2 と追加実験の D(`corruption`)は同じ `src/simulate_data.R` を同じ引数で使い、seed 1–5 のデータは完全に一致します。
+- `--config`、`--forcerun`、`--rerun-triggers` のように複数の値を取るフラグは、後ろに書いたターゲットを引数として取り込みます。ターゲットを先に書いてください。
+- 中間ファイル(`output/`)は version 管理外です。図と集計表は commit 済みです。
+
+## 12. 成果物
 
 | 種類 | 場所 |
 |---|---|
-| ワークフロー | `workflow/Snakefile_revision`、`workflow/revision_*.smk`、`config/config_revision.yaml` |
-| 実装 | `src/revision/` |
-| 主図(PDF、PNG) | `plot/Figures/revision/FigR1_granularity`、`FigR2_imbalance`、`FigR3_metadata_quality`、`FigR4_cost` |
-| 補足図 | `plot/Figures/revision/FigS_*`(全ノイズ水準、A2、CCA の λ 感度) |
-| 平均と 95% CI | `plot/Figures/revision/tables/summary.tsv` |
-| 対応のある差と検定 | `tables/paired_differences.tsv` |
-| seed ごとの主要指標 | `tables/metrics_per_seed.tsv.gz` |
-| クラスごとの精度 | `tables/perclass_summary.tsv` |
-| 特異値、ランク、成分 | `tables/spectrum_summary.tsv`、`rank_summary.tsv`、`components_summary.tsv` |
-| 計算コスト | `tables/cost_summary.tsv`、`fit_cost_summary.tsv` |
-| 条件と seed の記録 | `tables/manifest_datasets.tsv`、`manifest_design.tsv`、`manifest_software.tsv` |
-| 極小テスト | `src/revision/test_tiny.R`(T1–T10、全て合格) |
+| Figure 2(改訂後) | `plot/Figures/main/`、`plot/Figures/supplementary/` |
+| Figure 2(改訂前、保存用) | `plot/Figures/archive_fig2_k5/` |
+| 追加実験の主図と補足図 | `plot/Figures/revision/FigR1–R4`、`FigS_*` |
+| 追加実験の集計表 | `plot/Figures/revision/tables/` |
+| guided-CCA の結果(保存用) | `plot/Figures/revision/archive_guided_cca/` |
+| ワークフローと実装 | 10 章の表 |
+| 文書 | 本書、`docs/revision_methods_formulation.md`、`README.md`、`CLAUDE.md` |
 
-中間ファイル(`output/revision/`、約 4 GB)は `.gitignore` の対象で、ワークフローから再生成できます。所要時間は 20 コアで約 30 分でした。
+## 13. 制約
 
-## 8. 制約
-
-- 生成モデルが単純で、aggregated PCA に有利です(5 章)。
-- guided-PLS の正規化 3 条件はパッケージのレプリカで計算しています。非正規化のレプリカがパッケージと一致することは全 fit で確認済みです。
-- `gcca_pos` はパッケージの定式化から固有値選択だけを変えた実験側の実装で、パッケージの関数ではありません。
+- 生成モデルが単純で、aggregated PCA に有利です(6 章)。
+- guided-PLS の正規化 3 条件はパッケージのレプリカ(`fit_gpls_core()`)で計算しています。非正規化のレプリカがパッケージと一致することは全 fit で確認済みです。平方根正規化と平均正規化は現行パッケージでは実行できません(Y を正規化して渡しても、内部の行標準化で打ち消されます)。
 - R のヒープ使用量(`fit_cost_summary.tsv`)は同一プロセス内の測定で、手法間の厳密な比較には E のプロセス単位の RSS を使ってください。
 - kNN 精度は各モダリティのスコアをそのまま使ったユークリッド距離です。スコアのスケーリングは手法ごとの定義に従っており、後処理での揃え直しはしていません。
+- `paired_differences.tsv` の BH 補正は、掲載用の表では guided-CCA を除いた比較の中で行っています。
 
-## 9. 判断をお願いしたい点
+## 14. 最終確認と残課題
 
-1. **aggregated PCA に対して優位性が出なかった結果を、原稿でどう位置づけるか。** シミュレーションの結果としては「同等、条件によっては劣る」と報告するのが正確です。実データで guided-PLS に利点があるかどうかは、sc と bulk のリポジトリで同じ比較をして確かめる必要があります。
-2. **パッケージに正規化オプションを入れるか。** 現状は Y を正規化して渡しても効きません。sqrt 正規化を既定にする案が、今回の結果からは最も安全です。
-3. **guided-CCA の扱い。** パッケージ版は ± 固有値対の重複で cross-modal 整合が壊れています。修正版(`gcca_pos`)を比較に使うなら、パッケージ側も直すのが筋です。修正版を使わない場合は、関連する行を図と表から外します。 → **決定済み(2026-12-09、11 節)**:guided-CCA は論文本文の比較対象から除外し、結果とコードは保存する。
-4. **既存 Figure 2 の成分数を `k=4` にするか。** 指標はほぼ変わりませんが、第 5 成分は不定です。
-5. **conda 環境の guidedPLS を v1.2.1 に上げるか。** 今回は環境を変えず、別ライブラリに導入しました。
+**最終確認(2026-12-09)**
 
-## 10. 作業状況メモ(2026-12-09 時点)
+| 確認項目 | 結果 |
+|---|---|
+| 極小テスト T1–T10(`src/revision/test_tiny.R`) | 22 項目すべて合格。T10 は Figure 2 の新しい成分数(4)に合わせて更新 |
+| Figure 2 のワークフロー(`workflow/Snakefile`) | 全 163 ステップ正常終了。スコアは 4 成分 |
+| 追加実験のワークフロー(`workflow/Snakefile_revision`) | 集計表と図を再生成。エラーなし。dry-run で未実行のジョブなし |
+| 本書の表と集計表の一致 | 5.1、5.3、5.4、5.5 の表の値を `summary.tsv`、`cost_summary.tsv` から再計算して照合し、一致 |
+| Figure 2 の集計表と元データの一致 | `Fig2_summary_table.csv` の 880 行が `output/evaluation/metrics.csv` と一致(差 0) |
+| Figure 2 と追加実験 D の一致 | seed 1–5 の 4 条件で最大差 1e-15 |
+| 掲載用の表に guided-CCA が含まれないこと | 全表で確認。guided-CCA の 13,050 行(summary)は `archive_guided_cca/tables/` に分離 |
+| 12/08 の計算結果との一致 | 生の集計表 6 種のうち、変わったのは paired PLS(`Km1`)の行だけ。それ以外の差は 0 |
+| 再現性 | 12 データセットを fit からやり直し、評価指標が 12/08 の結果と完全に一致(差 0) |
 
-- 実験、集計、図表、本レポートは完了。`main` にマージして push 済み(2026-12-09、fast-forward)。
-- 全体の再実行は `snakemake -s workflow/Snakefile_revision --cores 16 -p`(20 コアで約 30 分、`output/revision` は約 4 GB)。`output/revision/` は version 管理外なので、千葉大サーバーの停電(12/18–22)後に中間ファイルが必要なら再実行する。図と集計表は `plot/Figures/revision/` に commit 済み。
-- 未着手で残っているもの:
-  - 9 節の判断のうち 1, 2, 4, 5(著者の回答待ち)。3 は 11 節で決定済み。
-  - guided-CCA(`gcca`, `gcca_pos`)の結果とコードはそのまま保存する(11 節)。追加の実験や実装修正はしない。
-  - README の既存部分の食い違いは未修正:`partial_noise_fraction` は README では 0.3、`config/config.yaml` では 0.5。条件名は README / CLAUDE.md では `pls`、実際は `pls_paired`。
-  - sc / bulk リポジトリでの aggregated PCA との比較は未実施。
-  - 原稿の改訂と査読者への回答文は未着手(6 節の対応表が出発点)。
+**今回の最終修正で再計算した範囲**
 
-## 11. 競合手法の比較方針(2026-12-09 著者決定)
+- Figure 2:全条件を再計算(k=5・seed 固定、k=4・seed 固定の 2 回)。
+- 追加実験:fit のコードは変えていないので、14,600 fit は 12/08 の結果をそのまま使っています。変更は 1 点だけで、Figure R3 の paired PLS 参照を Figure 2 と同じ 4 成分に揃えました(5 成分では kNN 精度 0.933、4 成分で 0.931)。これは既存の 5 成分のスコアの先頭 4 列を使う処理で、D の 80 データセットを再評価しました。2 データセットを変更後のコードで fit からやり直し、同じスコアになることを確認しています。
+- 作業中に、ワークフローの一部(10 データセットの fit と計算コスト測定 2 件)を誤って再実行しかけて中断しました。fit は再計算して 12/08 と同じ評価値になることを確認し、計算時間の記録は 12/08 の測定値に戻しています。サーバーが混んだ状態で測り直した時間は、どの表にも入っていません。
 
-本リポジトリの結果を受けて、他のベンチマーク(sc、bulk など)での比較方針が次のように決まりました。
+**残課題**
 
-| 手法 | 方針 | Response to Reviewers での説明 |
-|---|---|---|
-| Metadata-guided CCA | 追加実験の対象から除外。論文本文の比較対象にも含めない。本リポジトリの結果とコードは保存 | 実際に検討したが、高次元での数値計算上の問題、正則化パラメータへの強い依存、高い計算コストのため採用しなかった。Reviewer 2 は候補として例示しただけで必須の要求ではない。diagonal integration 用の guided-CCA は標準的な CCA そのものではなく独自に定式化した派生手法である |
-| Multi-block PLS | 追加実験なし | 標準的な Multi-block PLS は対応する観測サンプルを必要とし、diagonal integration に直接適用できない。カテゴリごとに集約した行列に PLS を適用すると、定式化によっては guided-PLS と数学的に等価か非常に近い |
-| Metadata-aggregated PCA | 追加実験の対象として維持。実データでの比較が特に重要 | シミュレーションでは guided-PLS と同等以上で、計算コストも小さい |
+このリポジトリで残っている作業はありません。以下は原稿側、または他のリポジトリの作業です。
 
-Pamona との比較(single-cell)、メタデータの粒度とクラス不均衡の感度解析、統計的不確実性の評価は変更なしです。
-
-guided-CCA の説明に使える本リポジトリの根拠:
-
-- 数値計算上の問題:パッケージ v1.2.0 の `sumcor=TRUE` はエラーで停止。v1.2.1 は ± 固有値対を重複して選ぶため kNN 精度がチャンスレベル(4.1 節)。
-- 正則化への依存:修正版の kNN 精度は正しいメタデータで λ=1e-6 のとき 0.734、λ=100 でようやく guided-PLS 並み(4.4 節、`FigS_cca_lambda`)。
-- 計算コスト:7,200 特徴量で 526 秒・4.2 GB(guided-PLS truncated SVD は 1.7 秒、aggregated PCA は 0.2 秒。4.5 節、`FigR4_cost`)。
-
-### 他のリポジトリへ aggregated PCA を移植するときの仕様
-
-実装は `src/revision/methods.R` の `fit_aggpca()`、定式化は `docs/revision_methods_formulation.md` の 3 節です。同じ結果にするために守る点:
-
-1. 入力は guided-PLS に渡すものと同じ前処理済みの `X1`, `X2`(サンプル × 特徴量)と one-hot の `Y1`, `Y2`。カテゴリの列順は両モダリティで揃える。
-2. モダリティごとにカテゴリ平均 `A = (YᵀX) / n_k`(K × p)を計算し、**カテゴリ間の平均** `mu`(サンプル平均ではない)で中心化する。
-3. 中心化した行列を Frobenius ノルム `b` で割り、ブロック間のスケールを揃える。特徴量ごとの標準化はしない。
-4. `[B1 B2]`(K × (p1+p2))を SVD し、右特異ベクトルを `L1`, `L2` に分割する。成分数は K−1 以下(評価ラベルは使わない)。
-5. サンプルは同じ `mu` と `b` で変換して射影する:`aggpca` は列を単位ノルムにした loading、`aggpca_ls` は `L (LᵀL)⁻¹`。`LᵀL` は k を決めてから計算する(k ごとに変わる)。
-6. 片方のモダリティにしかないカテゴリは、平均の計算と SVD から外す(`fit_aggpca()` は空カテゴリを 0 行にするだけなので、実データでは共通カテゴリに絞ってから渡す)。
-7. 疎行列の大規模データでは `X` を中心化して密にせず、`X %*% W − (mu %*% W)` を `b` で割る形で射影する(結果は同じ)。
-8. 確認方法:`src/revision/test_tiny.R` の T6(`aggpca_ls` で両モダリティのカテゴリ重心が一致)を移植先でも実行する。
+- 原稿の改訂と Response to Reviewers の執筆(9 章の対応表、7 章の説明、10 章の参照先を使用)。
+- Figure 2 の差し替えに伴う本文の数値の更新(latent correlation は約 0.1 上がっています)。
+- 実データでの Metadata-aggregated PCA との比較(他のベンチマークリポジトリ)。
+- 正規化オプションのパッケージへの追加は行わない方針です。原稿で正規化の結果に触れる場合は、実験側の変種であることを書く必要があります。

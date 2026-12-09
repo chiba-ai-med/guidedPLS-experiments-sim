@@ -39,3 +39,4 @@ rule all:
     input:
         "output/evaluation/metrics.csv",
         "plot/Figures/main/Fig2B_metric_bars.png",
+        "plot/Figures/supplementary/Fig2_k5_vs_k4_comparison.csv",

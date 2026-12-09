@@ -39,7 +39,7 @@ rule evaluate_condition:
             {input.s1} {input.s2} \
             {input.lab1} {input.lab2} \
             {input.h1} {input.h2} \
-            {wildcards.condition} {params.knn_k} {output.csv}
+            {wildcards.condition} {params.knn_k} {output.csv} {wildcards.seed}
         """
 
 rule aggregate_metrics:

@@ -27,3 +27,20 @@ rule figure_2:
         Rscript src/plot_figure2.R \
             {input.metrics} {params.sim_root} {params.out_dir} {params.suppl_dir}
         """
+
+# =============================================================================
+# 潜在次元数 k = 5 (改訂前) と k = 4 (改訂後) の比較表
+#   改訂前の結果は plot/Figures/archive_fig2_k5/ に保存してある (version 管理対象)。
+# =============================================================================
+rule figure_2_k_comparison:
+    input:
+        k5_unseeded = "plot/Figures/archive_fig2_k5/metrics_k5_unseeded.csv",
+        k5_seeded   = "plot/Figures/archive_fig2_k5/metrics_k5_seeded.csv",
+        k4          = "output/evaluation/metrics.csv",
+    output:
+        csv = "plot/Figures/supplementary/Fig2_k5_vs_k4_comparison.csv",
+    shell:
+        """
+        Rscript src/compare_fig2_k.R \
+            {input.k5_unseeded} {input.k5_seeded} {input.k4} {output.csv}
+        """

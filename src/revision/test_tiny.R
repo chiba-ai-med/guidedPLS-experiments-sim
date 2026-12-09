@@ -144,17 +144,21 @@ ex <- "output/analysis/noise0.8_seed1/pls_paired/scoreX1.csv"
 if (file.exists(ex) && file.exists("output/sim/noise0.8_seed1/X1_paired.csv")) {
   X1p <- as.matrix(read.csv("output/sim/noise0.8_seed1/X1_paired.csv"))
   X2p <- as.matrix(read.csv("output/sim/noise0.8_seed1/X2_paired.csv"))
-  pp <- fit_pls_paired(X1p, X2p, 5)
-  check("T10 paired PLS replica == existing output",
-        max(abs(pp$s1 - as.matrix(read.csv(ex)))) < 1e-8)
+  # 既存 Figure 2 の成分数 (config.yaml の guidedpls_r; 2026-12 改訂で 5 → 4) に合わせる
+  exs <- as.matrix(read.csv(ex)); k_ex <- ncol(exs)
+  pp <- fit_pls_paired(X1p, X2p, k_ex)
+  check(sprintf("T10 paired PLS replica == existing output (k=%d)", k_ex),
+        max(abs(pp$s1 - exs)) < 1e-8)
   X1 <- as.matrix(read.csv("output/sim/noise0.8_seed1/X1.csv"))
   X2 <- as.matrix(read.csv("output/sim/noise0.8_seed1/X2.csv"))
   Y1 <- as.matrix(read.csv("output/sim/noise0.8_seed1/Y_correct_1.csv"))
   Y2 <- as.matrix(read.csv("output/sim/noise0.8_seed1/Y_correct_2.csv"))
   old <- as.matrix(read.csv("output/analysis/noise0.8_seed1/guidedpls_correct/scoreX1.csv"))
-  new <- fit_gpls(X1, X2, Y1, Y2, 5)$s1
+  k_old <- min(ncol(old), ncol(Y1) - 1)        # ランク K-1 までの成分だけ比較
+  new <- fit_gpls(X1, X2, Y1, Y2, ncol(old))$s1
   dd <- apply(abs(new - old), 2, max)
-  check("T10 guidedPLS reproduces existing Fig 2 scores (components 1-4)", max(dd[1:4]) < 1e-8,
+  check(sprintf("T10 guidedPLS reproduces existing Fig 2 scores (components 1-%d)", k_old),
+        max(dd[seq_len(k_old)]) < 1e-8,
         sprintf("per-component maxdiff: %s", paste(signif(dd, 2), collapse = " ")))
 } else say("[SKIP] T10 existing outputs not found")
 

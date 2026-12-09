@@ -4,17 +4,32 @@
 #   FigR2_imbalance           : クラスサイズ不均衡 × 正規化 (B/C) と per-class accuracy
 #   FigR3_metadata_quality    : metadata 誤ラベル率への依存性 (D)
 #   FigR4_cost                : 計算時間とピークメモリ (E)
-#   FigS_*                    : 全ノイズ水準, A2, CCA の lambda 感度
+#   FigS_*                    : 全ノイズ水準, A2
 # 誤差棒はすべて seed 間の 95% 信頼区間。主図の潜在次元は k = min(k_max, K−1)。
+#
+# mode:
+#   paper     : 掲載用。Metadata-guided CCA を含めない (既定)
+#   with_gcca : guided-CCA を含む版 (改訂論文には使わない保存用)。<cca_tab_dir> の
+#               guided-CCA の表を掲載用の表に結合して描く。FigS_cca_lambda も出力
 # =============================================================================
-# Usage: Rscript src/revision/plot_revision.R <tab_dir> <raw_dir> <out_dir>
+# Usage: Rscript src/revision/plot_revision.R <tab_dir> <raw_dir> <out_dir> [mode] [cca_tab_dir]
 # =============================================================================
 
 suppressPackageStartupMessages({ library(ggplot2); library(patchwork); library(data.table) })
 args <- commandArgs(trailingOnly = TRUE)
 tab_dir <- args[1]; raw_dir <- args[2]; out_dir <- args[3]
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-rd <- function(f) fread(file.path(tab_dir, f), sep = "\t")
+mode <- if (length(args) >= 4) args[4] else "paper"
+stopifnot(mode %in% c("paper", "with_gcca"))
+WITH_CCA <- mode == "with_gcca"
+cca_tab_dir <- if (WITH_CCA) args[5] else NULL
+rd <- function(f) {
+  d <- fread(file.path(tab_dir, f), sep = "\t")
+  if (WITH_CCA && "method" %in% names(d))
+    d <- rbind(d, fread(file.path(cca_tab_dir, f), sep = "\t"), use.names = TRUE)
+  d
+}
+cca_ms <- function(ms) if (WITH_CCA) ms else ms[!grepl("^gcca", ms)]
 
 # ---- 手法の表示名・色・形 (色は手法に固定。図によって変えない) ------------------
 M_LAB <- c(gpls = "guided-PLS", gpls_sqrt = "guided-PLS, sqrt-normalised",
@@ -64,7 +79,7 @@ line_ci <- function(d, x, ms, xlab, ylab, dodge = 0) {
 # =============================================================================
 # FigR1: metadata granularity
 # =============================================================================
-ms1 <- c("gpls", "aggpca", "aggpca_ls", "gcca", "gcca_pos")
+ms1 <- cca_ms(c("gpls", "aggpca", "aggpca_ls", "gcca", "gcca_pos"))
 g <- S[exp == "gran_fixed" & k_rule == "Km1" & method %in% ms1]
 g[, K := factor(K_meta)]
 pan <- function(nz, lv, met, title) {
@@ -129,7 +144,7 @@ save_fig(p, "FigS_granularity_matched", 190, 150)
 # =============================================================================
 # FigR2: class imbalance × normalisation
 # =============================================================================
-ms2 <- c("gpls", "gpls_sqrt", "gpls_mean", "aggpca", "aggpca_ls", "gcca_pos")
+ms2 <- cca_ms(c("gpls", "gpls_sqrt", "gpls_mean", "aggpca", "aggpca_ls", "gcca_pos"))
 SC_LAB <- c(balanced = "Balanced", moderate_same = "Moderate\n(same)",
             moderate_diff = "Moderate\n(reversed)", high_same = "High\n(same)",
             high_diff = "High\n(reversed)")
@@ -168,7 +183,7 @@ save_fig(dot_ci(bs, ms2) + facet_grid(noise_f ~ metric_f), "FigS_imbalance_all_n
 # =============================================================================
 # FigR3: metadata quality
 # =============================================================================
-ms3 <- c("gpls", "aggpca", "aggpca_ls", "gcca", "gcca_pos")
+ms3 <- cca_ms(c("gpls", "aggpca", "aggpca_ls", "gcca", "gcca_pos"))
 cq <- S[exp == "corruption" & k_rule == "Km1" & metric %in% c("knn_acc_mean", "ARI_mean")]
 cq[, noise_f := paste0("noise SD = ", noise)]
 cq[, metric_f := factor(METRIC_LAB[metric], levels = METRIC_LAB[c("knn_acc_mean", "ARI_mean")])]
@@ -183,7 +198,8 @@ p3 <- line_ci(fr, "frac", ms3, "Fraction of mislabelled samples in the metadata"
   scale_x_continuous(breaks = seq(0, 0.8, 0.2))
 save_fig(p3, "FigR3_metadata_quality", 220, 130)
 
-# ---- supplementary: CCA の正則化 lambda --------------------------------------
+# ---- CCA の正則化 lambda (with_gcca のみ) ------------------------------------
+if (WITH_CCA) {
 lam <- cq[grepl("^frac", variant) & grepl("^gcca_pos", method)]
 lam[, frac := as.numeric(sub("frac", "", variant))]
 lam[, lambda := ifelse(method == "gcca_pos", "1e-6 (default)", sub("gcca_pos_l", "", method))]
@@ -202,6 +218,7 @@ pl <- ggplot(lam, aes(frac, mean, colour = lambda, group = lambda)) +
   labs(x = "Fraction of mislabelled samples in the metadata", y = "Score") +
   theme_rev + theme(legend.title = element_text(size = 8))
 save_fig(pl, "FigS_cca_lambda", 220, 130)
+}
 
 # =============================================================================
 # FigR4: computational cost
@@ -212,11 +229,12 @@ C_LAB <- c(gpls = "guided-PLS (full SVD, default)", gpls_irlba = "guided-PLS (tr
            gcca_pos = "guided-CCA (positive eigenvalues)")
 C_COL <- c(gpls = "#257de0", gpls_irlba = "#6a4ce2", aggpca = "#f47230", gcca = "#ee7fac", gcca_pos = "#008a17")
 C_SHP <- c(gpls = 16, gpls_irlba = 15, aggpca = 18, gcca = 4, gcca_pos = 8)
+c_ms <- cca_ms(names(C_LAB))
 cp <- function(y, ylab) ggplot(C, aes(p1 + p2, .data[[y]], colour = method, shape = method, group = method)) +
   geom_line(linewidth = 0.6) + geom_point(size = 2.2) +
   scale_x_log10(breaks = sort(unique(C$p1 + C$p2))) + scale_y_log10() +
-  scale_colour_manual(values = C_COL, labels = C_LAB, breaks = names(C_LAB)) +
-  scale_shape_manual(values = C_SHP, labels = C_LAB, breaks = names(C_LAB)) +
+  scale_colour_manual(values = C_COL[c_ms], labels = C_LAB[c_ms], breaks = c_ms) +
+  scale_shape_manual(values = C_SHP[c_ms], labels = C_LAB[c_ms], breaks = c_ms) +
   labs(x = "Total number of features (p1 + p2)", y = ylab) + theme_rev +
   guides(colour = guide_legend(nrow = 2, byrow = TRUE))
 fig4 <- cp("time_mean", "Fit time (s, 1 thread)") + cp("rss_peak_mb_mean", "Peak memory (RSS, MB)") +

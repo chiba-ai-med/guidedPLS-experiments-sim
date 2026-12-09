@@ -69,3 +69,4 @@ rule all:
         REV + "/tables/cost.tsv",
         "plot/Figures/revision/tables/summary.tsv",
         "plot/Figures/revision/FigR1_granularity.png",
+        "plot/Figures/revision/archive_guided_cca/FigS_cca_lambda.png",

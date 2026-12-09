@@ -13,18 +13,18 @@ This repository is one of three sibling repositories that together support a sin
 
 The pipeline is driven by a single top-level `workflow/Snakefile` that `include:`s the four sub-workflows listed below.
 
-- **workflow/simulate.smk**: Generates diagonal omics matrices `X1`, `X2` (disjoint rows and columns), latent ground truth `H_truth_*`, true class labels, and four metadata variants (`correct`, `partial`, `random`, plus a uniform `Y_uniform` used as the no-signal baseline).
-- **workflow/analysis.smk**: Runs guided-PLS for each metadata-quality condition (`guidedpls_correct` / `guidedpls_partial` / `guidedpls_random`) and an unguided PLS baseline (`pls`, implemented as per-modality SVD).
-- **workflow/evaluation.smk**: Per-condition metrics (ARI, NMI, silhouette, latent-score correlation with ground truth, bidirectional cross-modal kNN label-transfer accuracy) and a single aggregated `metrics.csv`.
-- **workflow/plot.smk**: Generates Figure 2 panels (A latent scatters, B metric bars, C noise sweep) into `plot/Figures/main/`, and the long-format summary table into `plot/Figures/supplementary/`.
+- **workflow/simulate.smk**: Generates diagonal omics matrices `X1`, `X2` (disjoint rows and columns), latent ground truth `H_truth_*`, true class labels, and three metadata variants (`correct`, `partial`, `random`). It also generates a paired data set (`X1_paired`, `X2_paired`; the same samples observed in both modalities) for the positive control.
+- **workflow/analysis.smk**: Runs guided-PLS for each metadata-quality condition (`guidedpls_correct` / `guidedpls_partial` / `guidedpls_random`) and a classical two-block PLS on the paired data (`pls_paired`; SVD of the cross-covariance of the column-centred paired matrices, no metadata), which serves as a positive control.
+- **workflow/evaluation.smk**: Per-condition metrics (ARI, NMI, silhouette, latent-score correlation with ground truth, bidirectional cross-modal kNN label-transfer accuracy) and a single aggregated `metrics.csv`. The k-means used for ARI / NMI / silhouette is seeded with the data-set seed.
+- **workflow/plot.smk**: Generates Figure 2 panels (A latent scatters, B metric bars, C noise sweep) into `plot/Figures/main/`, and the long-format summary table and the k = 5 vs k = 4 comparison table into `plot/Figures/supplementary/`.
 
-The condition axis is a single product `{guidedpls × {correct, partial, random}} ∪ {pls}`, mirroring the `guide_conditions` pattern used in `guidedPLS-experiments-sc`.
+The condition axis is a single product `{guidedpls × {correct, partial, random}} ∪ {pls_paired}`, mirroring the `guide_conditions` pattern used in `guidedPLS-experiments-sc`.
 
 ## Requirements
 
 - Bash: GNU bash 4.0+
 - Snakemake: 8.x
-- R (≥ 4.3) with `guidedPLS`, `RANN`, `cluster`, `ggplot2`, `patchwork`
+- R (≥ 4.3) with `guidedPLS`, `RANN`, `cluster`, `ggplot2`, `cowplot`, `patchwork`, `data.table`, `yaml`
 - Graphviz (optional, for `workflow/dag.sh`)
 
 The recommended environment on the development machine is the `snakemake` conda env plus the `r-guidedpls` env:
@@ -63,9 +63,9 @@ All knobs live in `config/config.yaml`:
 - `n_samples_per_class`, `n_classes`, `n_features_x1`, `n_features_x2`, `latent_dim`
 - `noise_levels`, `seeds`: parameter sweep
 - `metadata_qualities`: `correct` / `partial` / `random`
-- `partial_noise_fraction`: fraction of labels flipped in the `partial` condition (default 0.3)
-- `methods`: toggle `guidedpls` / `pls`
-- `guidedpls_r`: number of guided-PLS latent dimensions
+- `partial_noise_fraction`: fraction of labels flipped in the `partial` condition (default 0.5)
+- `methods`: toggle `guidedpls` / `pls_paired`
+- `guidedpls_r`: number of latent dimensions for guided-PLS and paired PLS (default 4 = number of classes − 1; see below)
 - `eval_knn_k`: k used for cross-modal label-transfer accuracy
 
 ## Outputs
@@ -78,6 +78,21 @@ The persistent, version-controlled outputs are:
 - `plot/Figures/main/Fig2B_metric_bars.{png,pdf}` — Fig 2B: ARI / NMI / kNN-transfer bars
 - `plot/Figures/main/Fig2C_noise_sweep.{png,pdf}` — Fig 2C: performance vs noise
 - `plot/Figures/supplementary/Fig2_summary_table.csv` — long-format metrics behind every panel
+- `plot/Figures/supplementary/Fig2_k5_vs_k4_comparison.csv` — effect of the change of latent dimension (5 → 4) and of seeding the k-means
+- `plot/Figures/archive_fig2_k5/` — Figure 2 and its metrics as they were before the revision (k = 5, unseeded k-means)
+
+### Latent dimension of Figure 2
+
+Figure 2 uses `guidedpls_r: 4`. With K = 5 metadata categories the cross-association matrix is centred across categories and has rank K − 1 = 4, so a fifth component is numerically arbitrary (singular value ≈ 1e-13 of the largest). Until the December 2026 revision the figure used 5 components; those files are kept in `plot/Figures/archive_fig2_k5/`.
+
+### Software versions
+
+| Workflow | guidedPLS | Where it comes from |
+|---|---|---|
+| `workflow/Snakefile` (Figure 2) | v1.2.0 | `r-guidedpls` conda env (R 4.5.1) |
+| `workflow/Snakefile_revision` (revision simulations) | v1.2.1 (commit `ab5a14e`), with iTensor v1.0.8 (commit `9d33b60`) | private library `output/revision/Rlib`, installed by the workflow |
+
+The guided-PLS scores of the two versions agree to 1e-8 or better on the rank-(K − 1) components (checked by test T10 in `src/revision/test_tiny.R`). The versions used by the revision workflow are recorded in `plot/Figures/revision/tables/manifest_software.tsv`.
 
 ## License
 
@@ -97,8 +112,14 @@ snakemake -s workflow/Snakefile_revision --cores 16 -p
 
 - **Configuration**: `config/config_revision.yaml`
 - **Code**: `src/revision/` (methods, simulation, evaluation, statistics, figures) and `workflow/revision_*.smk`
-- **Experiments**: metadata granularity, class-size imbalance × metadata normalisation, metadata quality (extension of Figure 2), and computational cost; compared methods are guided-PLS, metadata-aggregated PCA and metadata-guided CCA
+- **Experiments**: metadata granularity, class-size imbalance × metadata normalisation, metadata quality (extension of Figure 2), and computational cost
+- **Compared methods**: guided-PLS (unnormalised, square-root-normalised, mean-normalised) and metadata-aggregated PCA (unit-norm and least-squares projection), with paired PLS as a reference
 - **Outputs**: figures in `plot/Figures/revision/`, tables in `plot/Figures/revision/tables/`; intermediate files in `output/revision/` (not version-controlled)
+- **Metadata-guided CCA** was evaluated but is not part of the comparison in the revised manuscript. Its code and results are kept: tables and figures in `plot/Figures/revision/archive_guided_cca/`, reasons in `docs/revision_simulation_summary.md`
 - **Documentation**: `docs/revision_simulation_summary.md` (results and reviewer-comment mapping) and `docs/revision_methods_formulation.md` (mathematical formulation)
 
-The workflow installs guidedPLS v1.2.1 and iTensor at pinned commits into a private library (`output/revision/Rlib`), because `guidedPLS(sumcor = TRUE)` fails in v1.2.0. A tiny-data test suite (`src/revision/test_tiny.R`) must pass before any fit is run.
+The workflow installs guidedPLS v1.2.1 and iTensor at pinned commits into a private library (`output/revision/Rlib`), because `guidedPLS(sumcor = TRUE)` fails in v1.2.0; the conda environment itself is left at v1.2.0. A tiny-data test suite (`src/revision/test_tiny.R`) must pass before any fit is run.
+
+The square-root- and mean-normalised guided-PLS variants are implemented in the experiment code (`fit_gpls_core()` in `src/revision/methods.R`). They are not options of the guidedPLS package, whose behaviour corresponds to the unnormalised variant.
+
+A full run takes about 30 minutes on 20 cores and writes about 4 GB to `output/revision/`. When passing `--config`, put the targets before the flag.

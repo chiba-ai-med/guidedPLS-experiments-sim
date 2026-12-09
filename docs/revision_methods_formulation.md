@@ -2,6 +2,17 @@
 
 Major Revision 用の追加シミュレーション(`workflow/Snakefile_revision`)で使った手法の定式化と、対応する実装の説明です。結果は `docs/revision_simulation_summary.md` にあります。
 
+改訂論文での各手法の扱い(2026-12-09 著者決定):
+
+| 手法 | 扱い | 本書の章 |
+|---|---|---|
+| guided-PLS(パッケージの標準動作=非正規化) | 提案手法 | 1 |
+| guided-PLS の平方根正規化、平均正規化 | 感度解析として比較。**実験側で実装した変種**で、パッケージの機能ではない | 2 |
+| Metadata-aggregated PCA、同 (LS) | 比較対象として維持 | 3 |
+| Metadata-guided CCA | 検討したが比較対象から除外。コードと結果は保存 | 4 |
+| Multi-block PLS | 実験しない。guided-PLS との関係を記録 | 5 |
+| Paired PLS | 対応のあるサンプルを使う参照 | 6 |
+
 ## 0. 記法
 
 行列の向きは **guidedPLS パッケージに合わせます**(原稿の記法の転置)。
@@ -51,14 +62,16 @@ $S_{mk} = n_{mk}\,\mu_{mk}$($\mu_{mk}$ はカテゴリ平均)なので、カテ�
 
 ### 1.3 潜在次元数
 
-既存実験は `k = min(guidedpls_r, ncol(Y))`(= 5)です。追加実験では全手法共通で次の 2 つを併記します。どちらも評価ラベルを使いません。
+Figure 2(`workflow/Snakefile`)は `k = min(guidedpls_r, ncol(Y))` で、`guidedpls_r` を 2026-12 の改訂で 5 から 4(= $K-1$)に変えました。不定な第 5 成分を使わないためです。追加実験では全手法共通で次の 2 つを併記します。どちらも評価ラベルを使いません。
 
-- `Km1`:$d = \min(k_{\max}, K-1)$(ランク上限に合わせる。主解析)
-- `K`:$d = \min(k_{\max}, K)$(既存 Figure 2 の規則)
+- `Km1`:$d = \min(k_{\max}, K-1)$(ランク上限に合わせる。主解析。改訂後の Figure 2 と同じ)
+- `K`:$d = \min(k_{\max}, K)$(改訂前の Figure 2 の規則。記録として表に残す)
 
-$k_{\max}$ は既存の `guidedpls_r` と同じく、シミュレーションの潜在次元(5 または 10)に固定しています。
+$k_{\max}$ はシミュレーションの潜在次元(5 または 10)に固定しています。
 
 ## 2. メタデータ行列の正規化
+
+**ここで比較する平方根正規化と平均正規化は実験側で実装した変種で、現行パッケージの標準動作(非正規化)とは異なります。** パッケージの仕様と既定値は変更していません。
 
 手順 3 のカテゴリ和を $n_{mk}^{a}$ で割ります。
 
@@ -80,6 +93,10 @@ $$G_m^{(a)} = D_m^{-a}\, Y_m^\top \tilde X_m, \qquad a \in \{0,\ \tfrac12,\ 1\}$
 
 ## 3. Metadata-aggregated PCA
 
+他のベンチマークリポジトリでも同じ手法を使えるように、定式化と実装を 3.1–3.4 にまとめます。実装は `src/revision/methods.R` の `fit_aggpca(X1, X2, Y1, Y2, k, proj)` です(`proj = "unit"` が `aggpca`、`proj = "ls"` が `aggpca_ls`)。
+
+### 3.1 定式化
+
 1. カテゴリ平均 $A_m = D_m^{-1} Y_m^\top X_m \in \mathbb{R}^{K \times p_m}$。
 2. カテゴリ方向の中心化:$\mu_m = \tfrac1K \sum_k A_{m,k\cdot}$、$A_m^c = A_m - \mathbf 1 \mu_m^\top$(カテゴリ平均の単純平均を引くので、少数カテゴリも等重み)。
 3. ブロックスケーリング:$b_m = \lVert A_m^c \rVert_F$、$B_m = A_m^c / b_m$。モダリティ間のスケール差と特徴量数の差($p_1 \ne p_2$)を除き、各ブロックの全分散を 1 に揃えます。
@@ -94,13 +111,43 @@ $$G_m^{(a)} = D_m^{-a}\, Y_m^\top \tilde X_m, \qquad a \in \{0,\ \tfrac12,\ 1\}$
 
 `aggpca` では $L_1$ と $L_2$ の列が各ブロック内で直交しないため、カテゴリ重心は $V S L_m^\top L_m$ に写り、モダリティ間でずれます。`aggpca_ls` はこのずれを取り除きます(T6 で重心の一致を確認)。
 
-ランクは guided-PLS と同じく $K-1$ が上限です。潜在次元数は guided-PLS と同じ規則を使います。
+### 3.2 中心化、スケーリング、潜在次元数、射影
 
-### 3.1 guided-PLS との関係
+| 項目 | 仕様 |
+|---|---|
+| 入力 | guided-PLS に渡すものと同じ $X_m$(サンプル × 特徴量)と one-hot の $Y_m$。カテゴリの列順は両モダリティで揃える。手法内で特徴量ごとの標準化やサンプルごとの標準化はしない |
+| 集約 | カテゴリ**平均**(和ではない)。クラスサイズに依存しない |
+| 中心化 | **カテゴリ平均の単純平均** $\mu_m$ を引く(サンプル全体の平均ではない)。サンプルを射影するときも同じ $\mu_m$ を引く |
+| スケーリング | モダリティごとに Frobenius ノルム $b_m$ で割る(スカラー 1 つ)。サンプルを射影するときも同じ $b_m$ で割る |
+| 潜在次元数 | $d \le K-1$。guided-PLS と同じ規則 $d = \min(k_{\max}, K-1)$ を使い、評価ラベルは使わない。中心化により $B$ のランクは $K-1$ 以下で、$K$ 番目の成分は不定 |
+| 射影(`aggpca`) | $L_m$ の先頭 $d$ 列を列ごとに単位ノルムにして $\tilde X_m$ に掛ける |
+| 射影(`aggpca_ls`) | $L_m$ の先頭 $d$ 列を $L_{m,d}$ として $Z_m = \tilde X_m L_{m,d} (L_{m,d}^\top L_{m,d})^{-1}$。**$d$ を決めてから** $d \times d$ 行列 $L_{m,d}^\top L_{m,d}$ を計算する($d$ を変えると先頭の列のスコアも変わる) |
+| スコアのスケール | `aggpca_ls` ではカテゴリ重心が両モダリティで $V S$ に一致する。モダリティ間の kNN にスコアをそのまま使い、後処理での揃え直しはしない |
+
+### 3.3 `aggpca_ls` が重心を一致させる理由
+
+各サンプルを $\tilde x = L_{m,d}\, z + \varepsilon$ とみなして $z$ を最小二乗で求めると $z = (L_{m,d}^\top L_{m,d})^{-1} L_{m,d}^\top \tilde x$ です。これをカテゴリ重心 $B_m$ に適用します。SVD $B = V S L^\top$ をブロックに分けると $B_m = V S L_m^\top$ なので、$d = \mathrm{rank}(B)$ のとき
+
+$$B_m L_{m,d} (L_{m,d}^\top L_{m,d})^{-1} = V S\, L_m^\top L_m (L_m^\top L_m)^{-1} = V S \quad (m = 1, 2)$$
+
+が厳密に成り立ち、両モダリティの重心が同じ座標に写ります。$d$ がランクより小さいときは近似です。極小テスト T6 で確認しています。
+
+### 3.4 実データへ移植するときの注意
+
+- 片方のモダリティにしかないカテゴリは、平均の計算と SVD から外す。`fit_aggpca()` は空カテゴリの行を 0 にするだけなので、共通カテゴリに絞ってから渡す。
+- 疎行列の大規模データでは $X_m$ を中心化して密にせず、$Z_m = (X_m W - \mathbf 1 (\mu_m^\top W))/b_m$($W$ は射影行列)の形で計算する。結果は同じ。
+- $A_m$ の計算は $D_m^{-1} Y_m^\top X_m$ で、疎行列のままできる。SVD は $K \times (p_1+p_2)$ の小さい行列。
+- 移植先でも T6(`aggpca_ls` で両モダリティのカテゴリ重心が一致)に相当する確認を行う。
+
+ランクは guided-PLS と同じく $K-1$ が上限です。
+
+### 3.5 guided-PLS との関係
 
 $d = K-1$ のとき、mean 正規化 guided-PLS と aggregated PCA はどちらもカテゴリ平均の張る部分空間にサンプルを射影します(guided-PLS は手順 1 と 4 の標準化が入る分だけ異なる)。違いは部分空間内の座標の取り方で、guided-PLS は $A_1^{\top} A_2$ の SVD(モダリティ間の共分散を最大化する直交 loading)、aggregated PCA は $[A_1\ A_2]$ の SVD(両ブロックの分散を同時に説明する共通のカテゴリスコア $V$)です。
 
-## 4. Metadata-guided CCA
+## 4. Metadata-guided CCA(検討したが比較対象から除外)
+
+**改訂論文の比較対象には含めません**(理由は `docs/revision_simulation_summary.md` の 7.1)。以下は検討した内容の記録です。コードは `fit_gcca_pkg()`、`fit_gcca_pos()` として残し、結果は `plot/Figures/revision/archive_guided_cca/` に保存しています。追加実験とパッケージ側の修正は行いません。
 
 パッケージの `guidedPLS(sumcor=TRUE, lambda=1e-6)` が該当します。行中心化した $X_m^c$、$Y_m^c$ を使い、
 
@@ -137,11 +184,31 @@ $$
 
 `gcca_pos` は別の CCA ではなく、パッケージの定式化から固有値の選択だけを変えたものです。パッケージの独立な方向と一致することを確認しています(T8、$|\cos| = 1.000000$)。$\lambda \to \infty$ では $D \to \lambda I$ となり、行中心化・非正規化の PLS に近づきます。$\lambda$ は評価ラベルで選ばず、全水準の結果を報告しています。
 
-## 5. Paired PLS(参照)
+## 5. Multi-block PLS との関係(実験なし)
+
+標準的な Multi-block PLS は、全ブロックが**同じ観測サンプル**を行に持つことを前提にします。diagonal integration ではサンプルがモダリティ間で対応しないので、そのままでは適用できません。
+
+適用するには、対応のある単位としてメタデータのカテゴリを使い、$K$ 行の集約行列 $A_1 \in \mathbb{R}^{K \times p_1}$、$A_2 \in \mathbb{R}^{K \times p_2}$ を作ることになります。2 ブロックの場合、PLS-SVD は列中心化した集約行列の cross-product の SVD です。
+
+$$A_1^{c\top} A_2^{c} = U \Sigma V^\top$$
+
+guided-PLS(1 章)の $M = \bar G_1^\top \bar G_2$ は、これと次の条件で一致します。
+
+| 条件 | guided-PLS が使っているもの |
+|---|---|
+| 集約 | 行標準化した $\tilde X_m$ の**カテゴリ和**(重み $n_{mk}$)。Y の行標準化が加える項は全カテゴリ共通の平行移動と定数倍で、次の列標準化で消える |
+| 中心化 | 特徴量ごとにカテゴリ方向で中心化 |
+| 重み付け | 特徴量ごとにカテゴリ方向の SD で割る(autoscaling) |
+
+つまり **guided-PLS は「カテゴリ和で集約し、列を autoscaling した 2 つの行列への PLS-SVD」と数学的に等価**です。集約をカテゴリ平均に変えたものは 2 章の mean 正規化に当たります。NIPALS などの deflation を使う PLS は第 1 成分が PLS-SVD と一致し、第 2 成分以降は deflation の方式の分だけ異なります。
+
+したがって、集約行列に Multi-block PLS を適用する比較は guided-PLS 自身(またはその正規化変種)との比較になり、独立したベースラインになりません。この理由で追加実験は行っていません。
+
+## 6. Paired PLS(参照)
 
 既存 `src/run_pls_paired.R` と同じ計算です(列中心化、$X_1^{c\top} X_2^c$ の SVD、$Z_m = X_m^c W_m$)。対応のあるサンプルを使う参照で、メタデータは使いません。既存出力との一致を T10 で確認しています。
 
-## 6. 評価指標
+## 7. 評価指標
 
 既存 `src/evaluate.R` と同じ定義です。評価には ground-truth ラベルだけを使い、手法に渡したメタデータは使いません。
 
@@ -152,9 +219,9 @@ $$
 - **成分ごとの情報量**:スコア各列の相関比 $\eta^2$(クラス間分散/全分散)と、クラス重心スコアのモダリティ間相関。
 - **ランク指標**:数値ランク($\sigma_j > 10^{-8}\sigma_1$ の個数)、エントロピー有効ランク $\exp(-\sum p_j \log p_j)$、participation ratio $(\sum\sigma_j^2)^2/\sum\sigma_j^4$。
 
-既存との違いは 1 点だけで、k-means の直前に `set.seed(seed)` を置きました(既存 `evaluate.R` は k-means の seed を固定していません)。
+k-means の直前に `set.seed(seed)`(データセットの seed)を置いています。`src/evaluate.R`(Figure 2)も 2026-12 の改訂で同じ規則に揃えました(それ以前は未固定)。
 
-## 7. 実装ファイル
+## 8. 実装ファイル
 
 | ファイル | 内容 |
 |---|---|
@@ -166,5 +233,6 @@ $$
 | `src/revision/run_methods.R` | 1 データセットで全メタデータ条件 × 全手法を実行 |
 | `src/revision/evaluate_revision.R` | 評価 |
 | `src/revision/bench_cost.R` | 計算コスト(1 手法 1 プロセス) |
-| `src/revision/summarize_revision.R` | 平均、95% CI、対応のある差 |
-| `src/revision/plot_revision.R` | Figure |
+| `src/revision/summarize_revision.R` | 平均、95% CI、対応のある差。guided-CCA の行は `archive_guided_cca/tables/` に分けて出力 |
+| `src/revision/plot_revision.R` | Figure。既定の `paper` モードは guided-CCA を含めない。`with_gcca` モードは保存用 |
+| `src/compare_fig2_k.R` | Figure 2 の k=5 と k=4 の比較表 |

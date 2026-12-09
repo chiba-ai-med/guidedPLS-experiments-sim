@@ -5,7 +5,10 @@
 #   <scoreX1.csv> <scoreX2.csv> \
 #   <labels_1.csv> <labels_2.csv> \
 #   <H_truth_1.csv> <H_truth_2.csv> \
-#   <condition_label> <knn_k> <out_csv>
+#   <condition_label> <knn_k> <out_csv> [kmeans_seed]
+#
+# k-means の乱数 seed は kmeans_seed (既定 1; workflow はデータセットの seed を渡す)
+# で固定する。src/revision/evaluate_revision.R と同じ規則。
 # =============================================================================
 
 suppressPackageStartupMessages({
@@ -20,6 +23,7 @@ h1_f     <- args[5]; h2_f   <- args[6]
 cond_lbl <- args[7]
 knn_k    <- as.integer(args[8])
 out_csv  <- args[9]
+km_seed  <- if (length(args) >= 10) as.integer(args[10]) else 1L
 
 dir.create(dirname(out_csv), recursive = TRUE, showWarnings = FALSE)
 
@@ -56,6 +60,7 @@ nmi_score <- function(a, b) {
   mi / denom
 }
 cluster_assess <- function(score, z_true, K) {
+  set.seed(km_seed)   # k-means の初期値を固定 (再現性)
   km <- kmeans(score, centers = K, nstart = 20, iter.max = 100)
   list(
     ARI = ari_score(km$cluster, z_true),

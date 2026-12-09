@@ -24,7 +24,7 @@ seeds:        [1, 2, 3, 4, 5]        # 反復回数 (seed リスト)
 # =========================================================================
 metadata_qualities:
   - "correct"     # 真のラベル
-  - "partial"     # 一部 (30%) を別クラスに置換
+  - "partial"     # 一部 (partial_noise_fraction = 50%) を別クラスに置換
   - "random"      # 完全にシャッフル
 
 # 部分ノイズ条件で誤ラベルにする割合
@@ -34,7 +34,7 @@ partial_noise_fraction: 0.5
 # =========================================================================
 # 比較手法 — condition は (method × metadata_quality) を展開した一元軸
 #   guidedpls_{quality} : guidedPLS を各 metadata 品質で実行
-#   pls                 : metadata なしの per-modality SVD (no-signal baseline)
+#   pls_paired          : paired data に対する古典 2-block PLS (positive control)
 # =========================================================================
 methods:
   guidedpls: true       # diagonal data に対する guided-PLS (主実験)
@@ -43,5 +43,7 @@ methods:
 # =========================================================================
 # guided-PLS / 評価 パラメータ
 # =========================================================================
-guidedpls_r: 5         # 抽出する潜在次元数 (latent_dim 以上を推奨)
+guidedpls_r: 4         # 抽出する潜在次元数。K=5 カテゴリの cross-association 行列は
+                       # カテゴリ方向の中心化でランク K-1 = 4 なので、不定な第 5 成分は使わない
+                       # (2026-12 改訂前は 5。旧結果は plot/Figures/archive_fig2_k5/)
 eval_knn_k: 5          # cross-modal label transfer の k

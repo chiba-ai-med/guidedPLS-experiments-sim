@@ -6,18 +6,30 @@
 #   - per-class accuracy, 特異値スペクトル / ランク, 成分ごとの情報量, 計算コスト
 #   - 実験条件と乱数 seed の記録 (manifest)
 # 出力は plot/Figures/revision/tables/ (version 管理対象)。
+#
+# Metadata-guided CCA (method が gcca で始まる行) は改訂論文の比較対象から外した
+# (docs/revision_simulation_summary.md)。掲載用の表 <out_dir> には含めず、
+# 同じ形式の表を <cca_dir> に分けて保存する。計算結果そのものは削除しない。
+#   - paired_differences の BH 補正: 掲載用は guided-CCA を除いた比較の中で補正。
+#     <cca_dir> 側は全手法を含めた補正 (除外前と同じ値)。
 # =============================================================================
-# Usage: Rscript src/revision/summarize_revision.R <in_dir> <config.yaml> <out_dir>
+# Usage: Rscript src/revision/summarize_revision.R <in_dir> <config.yaml> <out_dir> <cca_dir>
 # =============================================================================
 
 suppressPackageStartupMessages(library(data.table))
 args <- commandArgs(trailingOnly = TRUE)
-in_dir <- args[1]; cfg_f <- args[2]; out_dir <- args[3]
+in_dir <- args[1]; cfg_f <- args[2]; out_dir <- args[3]; cca_dir <- args[4]
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(cca_dir, recursive = TRUE, showWarnings = FALSE)
 cfg <- yaml::read_yaml(cfg_f)
 
 rd <- function(nm) fread(file.path(in_dir, paste0(nm, ".tsv")), sep = "\t", na.strings = "NA")
-wr <- function(dt, nm) fwrite(dt, file.path(out_dir, nm), sep = "\t", na = "NA")
+is_cca <- function(x) grepl("^gcca", x)
+# method 列で掲載用 (guided-CCA 以外) と guided-CCA 用に分けて書き出す
+wr <- function(dt, nm) {
+  fwrite(dt[!is_cca(method)], file.path(out_dir, nm), sep = "\t", na = "NA")
+  fwrite(dt[is_cca(method)],  file.path(cca_dir, nm), sep = "\t", na = "NA")
+}
 ci <- function(x) {
   x <- x[is.finite(x)]; n <- length(x)
   if (n < 2) return(list(n = n, mean = if (n) mean(x) else NA_real_, sd = NA_real_,
@@ -54,13 +66,19 @@ ptest <- function(d) {
 }
 paired_dt <- pd[, ptest(diff), by = c("exp", "scenario", "noise", "variant", "K_meta",
                                       "method", "k_rule", "truth_level", "metric")]
-paired_dt[, p_t_BH := p.adjust(p_t, "BH"), by = .(exp, metric)]
-paired_dt[, p_wilcoxon_BH := p.adjust(p_wilcoxon, "BH"), by = .(exp, metric)]
-wr(paired_dt, "paired_differences.tsv")
+bh <- function(dt) {
+  dt <- copy(dt)
+  dt[, p_t_BH := p.adjust(p_t, "BH"), by = .(exp, metric)]
+  dt[, p_wilcoxon_BH := p.adjust(p_wilcoxon, "BH"), by = .(exp, metric)]
+  dt
+}
+fwrite(bh(paired_dt[!is_cca(method)]), file.path(out_dir, "paired_differences.tsv"), sep = "\t", na = "NA")
+fwrite(bh(paired_dt)[is_cca(method)],  file.path(cca_dir, "paired_differences.tsv"), sep = "\t", na = "NA")
 
 # ---- seed ごとの主要指標 (生データ; 再解析用) --------------------------------
-fwrite(m[metric %in% c(main_metrics, "knn_acc_1to2", "knn_acc_2to1")],
-       file.path(out_dir, "metrics_per_seed.tsv.gz"), sep = "\t", na = "NA")
+per_seed <- m[metric %in% c(main_metrics, "knn_acc_1to2", "knn_acc_2to1")]
+fwrite(per_seed[!is_cca(method)], file.path(out_dir, "metrics_per_seed.tsv.gz"), sep = "\t", na = "NA")
+fwrite(per_seed[is_cca(method)],  file.path(cca_dir, "metrics_per_seed.tsv.gz"), sep = "\t", na = "NA")
 
 # ---- per-class accuracy (不均衡実験) -----------------------------------------
 pc <- rd("perclass")[exp == "imbalance"]
@@ -116,22 +134,24 @@ man <- unique(m[, .(exp, scenario, noise, seed)])
 man[, sim_seed := seed]
 man[, generator := ifelse(exp == "corruption", "src/simulate_data.R (existing, unchanged)",
                           "src/revision/simulate_revision.R")]
-wr(man[order(exp, scenario, noise, seed)], "manifest_datasets.tsv")
-design <- m[, .(n_seeds = uniqueN(seed), seeds = paste(range(seed), collapse = "-"),
+fwrite(man[order(exp, scenario, noise, seed)], file.path(out_dir, "manifest_datasets.tsv"),
+       sep = "\t", na = "NA")
+design <- m[!is_cca(method), .(n_seeds = uniqueN(seed), seeds = paste(range(seed), collapse = "-"),
                 noise_levels = paste(sort(unique(noise)), collapse = ","),
                 variants = paste(unique(variant), collapse = ","),
                 methods = paste(unique(method), collapse = ",")), by = .(exp, scenario)]
-wr(design, "manifest_design.tsv")
+fwrite(design, file.path(out_dir, "manifest_design.tsv"), sep = "\t", na = "NA")
 ver <- file.path(cfg$rlib, "versions.tsv")
 info <- c(if (file.exists(ver)) readLines(ver),
-          sprintf("guidedPLS(conda env, not used for revision fits)\t%s\t-",
+          sprintf("guidedPLS(conda env r-guidedpls)\t%s\tused for Figure 2 (workflow/Snakefile); not used for revision fits",
                   tryCatch(as.character(packageVersion("guidedPLS")), error = function(e) NA)),
           sprintf("BLAS\t%s\tthreads=1", basename(sessionInfo()$BLAS)),
           sprintf("eval_knn_k\t%s\t-", cfg$eval_knn_k),
-          sprintf("cca_lambda(default)\t%s\t-", cfg$cca_lambda),
-          sprintf("date\t%s\t-", format(Sys.time(), "%Y-%m-%d")))
+          sprintf("cca_lambda(default)\t%s\tguided-CCA only (tables in archive_guided_cca/)", cfg$cca_lambda),
+          sprintf("tables_written_date\t%s\t-", format(Sys.time(), "%Y-%m-%d")))
 writeLines(c("item\tversion_or_value\tnote", info), file.path(out_dir, "manifest_software.tsv"))
 
-cat(sprintf("summary rows: %d, paired rows: %d, failed fits: %d\n",
-            nrow(summary_dt), nrow(paired_dt), sum(fs$status != "ok")))
+cat(sprintf("summary rows: %d (+%d guided-CCA), paired rows: %d (+%d guided-CCA), failed fits: %d\n",
+            sum(!is_cca(summary_dt$method)), sum(is_cca(summary_dt$method)),
+            sum(!is_cca(paired_dt$method)), sum(is_cca(paired_dt$method)), sum(fs$status != "ok")))
 cat("Done.\n")
