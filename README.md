@@ -116,7 +116,7 @@ snakemake -s workflow/Snakefile_revision --cores 16 -p
 - **Compared methods**: guided-PLS (unnormalised, square-root-normalised, mean-normalised) and metadata-aggregated PCA (unit-norm and least-squares projection), with paired PLS as a reference
 - **Outputs**: figures in `plot/Figures/revision/`, tables in `plot/Figures/revision/tables/`; intermediate files in `output/revision/` (not version-controlled)
 - **Metadata-guided CCA** was evaluated but is not part of the comparison in the revised manuscript. Its code and results are kept: tables and figures in `plot/Figures/revision/archive_guided_cca/`, reasons in `docs/revision_simulation_summary.md`
-- **Documentation**: `docs/revision_simulation_summary.md` (results and reviewer-comment mapping) and `docs/revision_methods_formulation.md` (mathematical formulation)
+- **Documentation**: `docs/revision_summary.md` (summary for the manuscript revision: supported and unsupported claims, figure and table paths, reviewer-comment mapping), `docs/revision_simulation_summary.md` (detailed report) and `docs/revision_methods_formulation.md` (mathematical formulation)
 
 The workflow installs guidedPLS v1.2.1 and iTensor at pinned commits into a private library (`output/revision/Rlib`), because `guidedPLS(sumcor = TRUE)` fails in v1.2.0; the conda environment itself is left at v1.2.0. A tiny-data test suite (`src/revision/test_tiny.R`) must pass before any fit is run.
 

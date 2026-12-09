@@ -45,7 +45,7 @@ Scripts use the `r-guidedpls` conda env on the dev machine (R 4.5.1, with `guide
 
 ## Revision experiments (Bioinformatics major revision)
 
-Separate workflow: `snakemake -s workflow/Snakefile_revision --cores 16 -p` (config `config/config_revision.yaml`, code `src/revision/`, outputs `output/revision/` and `plot/Figures/revision/`). It never writes to the Figure 2 outputs. Results: `docs/revision_simulation_summary.md`; maths: `docs/revision_methods_formulation.md`.
+Separate workflow: `snakemake -s workflow/Snakefile_revision --cores 16 -p` (config `config/config_revision.yaml`, code `src/revision/`, outputs `output/revision/` and `plot/Figures/revision/`). It never writes to the Figure 2 outputs. Manuscript-facing summary: `docs/revision_summary.md`; detailed report: `docs/revision_simulation_summary.md`; maths: `docs/revision_methods_formulation.md`.
 
 Facts worth knowing before touching it:
 
