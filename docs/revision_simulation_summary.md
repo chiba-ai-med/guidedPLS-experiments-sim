@@ -233,3 +233,14 @@ N=500、1 スレッド、fit のみの時間とプロセスのピーク RSS で�
 3. **guided-CCA の扱い。** パッケージ版は ± 固有値対の重複で cross-modal 整合が壊れています。修正版(`gcca_pos`)を比較に使うなら、パッケージ側も直すのが筋です。修正版を使わない場合は、関連する行を図と表から外します。
 4. **既存 Figure 2 の成分数を `k=4` にするか。** 指標はほぼ変わりませんが、第 5 成分は不定です。
 5. **conda 環境の guidedPLS を v1.2.1 に上げるか。** 今回は環境を変えず、別ライブラリに導入しました。
+
+## 10. 作業状況メモ(2026-12-09 時点)
+
+- 実験、集計、図表、本レポートは完了。ブランチ `revision-simulation`(コミット `35a9e1f` 以降)に push 済み。`main` へは未マージで、PR も未作成。
+- 全体の再実行は `snakemake -s workflow/Snakefile_revision --cores 16 -p`(20 コアで約 30 分、`output/revision` は約 4 GB)。`output/revision/` は version 管理外なので、千葉大サーバーの停電(12/18–22)後に中間ファイルが必要なら再実行する。図と集計表は `plot/Figures/revision/` に commit 済み。
+- 未着手で残っているもの:
+  - 9 節の 5 点の判断(著者の回答待ち)。
+  - `gcca_pos` は実験側で追加した変種。不要と判断された場合は `config/config_revision.yaml` の `methods` から外して再集計する。
+  - README の既存部分の食い違いは未修正:`partial_noise_fraction` は README では 0.3、`config/config.yaml` では 0.5。条件名は README / CLAUDE.md では `pls`、実際は `pls_paired`。
+  - sc / bulk リポジトリでの aggregated PCA との比較は未実施。
+  - 原稿の改訂と査読者への回答文は未着手(6 節の対応表が出発点)。
