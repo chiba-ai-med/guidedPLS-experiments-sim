@@ -236,7 +236,7 @@ N=500、1 スレッド、fit のみの時間とプロセスのピーク RSS で�
 
 ## 10. 作業状況メモ(2026-12-09 時点)
 
-- 実験、集計、図表、本レポートは完了。ブランチ `revision-simulation`(コミット `35a9e1f` 以降)に push 済み。`main` へは未マージで、PR も未作成。
+- 実験、集計、図表、本レポートは完了。`main` にマージして push 済み(2026-12-09、fast-forward)。
 - 全体の再実行は `snakemake -s workflow/Snakefile_revision --cores 16 -p`(20 コアで約 30 分、`output/revision` は約 4 GB)。`output/revision/` は version 管理外なので、千葉大サーバーの停電(12/18–22)後に中間ファイルが必要なら再実行する。図と集計表は `plot/Figures/revision/` に commit 済み。
 - 未着手で残っているもの:
   - 9 節の 5 点の判断(著者の回答待ち)。
