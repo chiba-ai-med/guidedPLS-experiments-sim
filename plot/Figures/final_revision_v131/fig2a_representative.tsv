@@ -1,0 +1,5 @@
+condition	noise_level	seed	n_x1	n_x2	n_classes	components_fitted	components_shown	centroid_dist_shown_2d	centroid_dist_all_4d	annotation_in_figure	sign_flipped_components_vs_v120
+pls_paired	0.8	1	500	500	5	4	LV1, LV2	0.150449563058493	0.174582620840239	0.15	0
+guidedpls_correct	0.8	1	500	500	5	4	LV1, LV2	0.168163595183225	0.269953772163816	0.17	3
+guidedpls_partial	0.8	1	500	500	5	4	LV1, LV2	0.338157741019744	0.522302088960962	0.34	0
+guidedpls_random	0.8	1	500	500	5	4	LV1, LV2	0.976454237845155	1.292306657581021	0.98	3

@@ -1,0 +1,13 @@
+metric	condition	n	mean	sd	lower	upper	error_bar
+ARI_X1	pls_paired	20	0.917873950673282	0.1116712221857258	0.806202728487556	1.029545172859008	mean +/- sample SD over 4 noise levels x 5 seeds (not a 95% CI)
+ARI_X1	guidedpls_correct	20	0.976737164756511	0.0267136273898186	0.950023537366692	1.003450792146330	mean +/- sample SD over 4 noise levels x 5 seeds (not a 95% CI)
+ARI_X1	guidedpls_partial	20	0.826589831160269	0.1808911048603316	0.645698726299938	1.007480936020601	mean +/- sample SD over 4 noise levels x 5 seeds (not a 95% CI)
+ARI_X1	guidedpls_random	20	0.522919824935853	0.3509946327529783	0.171925192182875	0.873914457688831	mean +/- sample SD over 4 noise levels x 5 seeds (not a 95% CI)
+NMI_X1	pls_paired	20	0.925543850015003	0.0940912905740505	0.831452559440952	1.019635140589053	mean +/- sample SD over 4 noise levels x 5 seeds (not a 95% CI)
+NMI_X1	guidedpls_correct	20	0.972058416988841	0.0315525625221359	0.940505854466705	1.003610979510977	mean +/- sample SD over 4 noise levels x 5 seeds (not a 95% CI)
+NMI_X1	guidedpls_partial	20	0.839459279912334	0.1636280127317425	0.675831267180592	1.003087292644077	mean +/- sample SD over 4 noise levels x 5 seeds (not a 95% CI)
+NMI_X1	guidedpls_random	20	0.553829072929646	0.3366432005054241	0.217185872424222	0.890472273435070	mean +/- sample SD over 4 noise levels x 5 seeds (not a 95% CI)
+knn_acc_mean	pls_paired	20	0.964950000000000	0.0463629559477232	0.918587044052277	1.011312955947723	mean +/- sample SD over 4 noise levels x 5 seeds (not a 95% CI)
+knn_acc_mean	guidedpls_correct	20	0.986450000000000	0.0155681016657036	0.970881898334296	1.002018101665703	mean +/- sample SD over 4 noise levels x 5 seeds (not a 95% CI)
+knn_acc_mean	guidedpls_partial	20	0.902750000000000	0.0955305820418946	0.807219417958105	0.998280582041895	mean +/- sample SD over 4 noise levels x 5 seeds (not a 95% CI)
+knn_acc_mean	guidedpls_random	20	0.279500000000000	0.1422660591249627	0.137233940875037	0.421766059124963	mean +/- sample SD over 4 noise levels x 5 seeds (not a 95% CI)

@@ -1,0 +1,22 @@
+stage	check	result	detail
+S1 table	条件 x noise x seed x 指標が一意で欠損なし (4 x 4 x 5 x 11 = 880 行)	PASS	880 行, 問題 0 件
+S1 table	knn_acc_mean は 2 方向の平均	PASS	最大の差 1.1e-16
+S1 table	ARI / NMI / kNN 精度は [-1, 1] の範囲 (上限 1 を超えない)	PASS	0.0381 - 1.0000
+S1 table	公開の表は作図の入力 (metrics.csv) と同じ値	PASS	880 行を照合, 最大の差 0.0e+00
+S2 scores	80 条件のスコアが 500 x 4、5 クラス、有限	PASS	80 条件
+S2 scores	guided-PLS の 60 fit は guidedPLS 1.3.1、solver = qr (各 fit の実行記録)	PASS	60 fit; 版 1.3.1; solver qr
+S3 metrics	kNN 精度をスコアから別実装 (総当たり) で再計算して表と一致	PASS	80 条件 x 3 値, 最大の差 1.1e-16
+S4 aggregate	2b の各棒は 20 値 (4 noise x 5 seed)	PASS	12 本
+S4 aggregate	2c の各点は 5 値 (5 seed)	PASS	16 点
+S4 aggregate	平均 + SD が 1 を超える棒を記録 (値は切らない)	PASS	ARI_X1 pls_paired 1.030; ARI_X1 guidedpls_correct 1.003; ARI_X1 guidedpls_partial 1.007; NMI_X1 pls_paired 1.020; NMI_X1 guidedpls_correct 1.004; NMI_X1 guidedpls_partial 1.003; knn_acc_mean pls_paired 1.011; knn_acc_mean guidedpls_correct 1.002
+S4 aggregate	2b の kNN 平均が照合用の概数と小数 3 桁で一致	PASS	0.9649 / 0.9864 / 0.9027 / 0.2795
+S4 aggregate	2c の noise 0.8 の kNN 平均が照合用の概数と小数 3 桁で一致	PASS	0.9024 / 0.9686 / 0.7926 / 0.2336
+S5 Fig. 2a	代表例は noise 0.8、seed 1	PASS	noise0.8_seed1
+S5 Fig. 2a	5 クラス、4 成分のうち LV1-LV2 を表示	PASS	-
+S5 Fig. 2a	図中の重心距離は表示 2 成分 (LV1-LV2) の値	PASS	図: 0.15 / 0.17 / 0.34 / 0.98; 2 成分: 0.1504 / 0.1682 / 0.3382 / 0.9765; 4 成分: 0.1746 / 0.2700 / 0.5223 / 1.2923
+S5 Fig. 2a	4 成分での重心距離は図中の値と別 (注記は 2 成分の量)	PASS	-
+S5 Fig. 2a	旧版 (v1.2.0) との違いは成分の符号反転だけ (migration の記録: 許容超過 0、X1 と X2 で符号の食い違い 0)	PASS	pls_paired 0/4; guidedpls_correct 3/4; guidedpls_partial 0/4; guidedpls_random 3/4
+S6 figure text	2a: 4 パネルが図の並び順、軸は LV1 / LV2	PASS	-
+S6 figure text	2b: ARI / NMI / kNN accuracy のパネル、縦軸 score	PASS	-
+S6 figure text	2c: 横軸 noise level (0.2-0.8)、縦軸 kNN accuracy	PASS	-
+S6 figure text	手法の凡例が図の並び順	PASS	-

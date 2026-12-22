@@ -1,0 +1,18 @@
+check	result	detail
+Figure 2: ノイズ水準 x seed は 20 通り (4 x 5)	PASS	-
+Figure 2: guided-PLS の fit は 60 (20 x メタデータ 3 条件)	PASS	-
+Figure 2: paired PLS の fit は 20	PASS	-
+Figure 2: 同じ seed の 4 ノイズ水準は潜在変数・真のラベル・partial のラベルが同一 (違うのは観測ノイズの大きさ)	PASS	seed 1,2,3,4,5
+Figure 2: partial は各モダリティでちょうど 50% (250 / 500) が別のクラス	PASS	40 個のラベル集合
+Figure 2: partial ではクラスサイズは保たれない (置換は無作為)	PASS	保たれた集合 0 / 40
+Figure 2: random はラベルの並べ替え (クラスサイズは同じ)	PASS	真のラベルと違う割合 0.780-0.830 (平均 0.806)
+Figure 2: correct は真のラベル	PASS	-
+査読対応: 入力データは A1 60、A2 240、B/C 300、D 80 の計 680	PASS	A1 60, A2 240, B/C 300, D 80
+査読対応: seed は 1-20 だけで、全シナリオ・全ノイズ水準で同じ番号を使う	PASS	seed の種類 20; シナリオ x ノイズ水準 34 通り x 20 seed
+査読対応: fit 数 = 入力数 x メタデータの変種数 x 3 手法 = 5,220	PASS	A1 60 x 4 x 3 = 720; A2 240 x 1 x 3 = 720; B/C 300 x 1 x 3 = 900; D 80 x 12 x 3 = 2880
+査読対応: 行列の重なりはすべて同じ seed・同じノイズ水準・同じ真のラベルの入力どうし (同じ乱数列から生じたもの)	PASS	X1 が同じ組 160、X2 が同じ組 40、最大の差 5.3e-15
+査読対応: X1 と X2 の両方が同じ入力の組を数える (680 入力のうち別のデータは何組か)	PASS	別のデータ 640 組; 重なりは corruption base = imbalance balanced
+査読対応 D の seed 1-5 (20 入力) は Figure 2 の 20 データと同一 (X1, X2, partial のラベル)	PASS	20 / 20
+査読対応 D: frac0.00 のラベルは correct と同一 (80 入力すべて)	PASS	同じ入力・同じラベルの fit が手法ごとに 80、計 240 ある
+査読対応 D: partial と frac0.50 はどちらも誤ラベル率 50% だが別の乱数による別のラベル	PASS	-
+査読対応 D: frac0.00 と correct の評価値は全行で同じ (公開の表)	PASS	1680 行

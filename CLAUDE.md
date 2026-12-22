@@ -58,6 +58,13 @@ Facts worth knowing before touching it:
 - Multi-argument Snakemake flags (`--forcerun`, `--rerun-triggers`, `--config`) swallow targets written after them; put targets first.
 - With `--config`, put targets before the flag (`snakemake ... <targets> --config seeds="[1]"`).
 
+## Final check for the revised manuscript (2026-12-22)
+
+- Record: `docs/final_revision_v131.md` (adopted figures and numbers, caption / Methods / Results drafts). Checks: `bash src/final/run_checks.sh` (no fits; base R + poppler), results in `plot/Figures/final_revision_v131/`.
+- Figure 2a–c stay as they are; the layout proposals in `docs/figure2_review_notes.md` are not implemented. The cost figure is `plot/Figures/revision/FigR4_cost` (v1.3.1); "R4" is a repository-internal name.
+- Counting: 680 revision inputs use only seeds 1–20 and 640 are numerically distinct (D at noise 0.4 / 0.8 equals B/C `balanced`). Do not call them independent data sets.
+- R's `pdf()` writes "-" as U+2212 and does not embed Helvetica; the figure PDFs have both properties (not changed).
+
 ## guidedPLS v1.3.1 migration (2026-12-22)
 
 - Config `config/config_v131.yaml`; code `src/v131/`, `src/revision/run_methods_v131.R`, `workflow/v131_common.smk`, `workflow/revision_v131.smk`; record `docs/v131_migration.md`; comparison tables `plot/Figures/v131_migration/`; pre-migration figures and tables `plot/Figures/archive_pre_v131/`.

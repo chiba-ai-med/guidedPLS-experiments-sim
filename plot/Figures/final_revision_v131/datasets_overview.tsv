@@ -1,0 +1,23 @@
+scope	item	count	how_counted
+Figure 2	noise level x seed combinations	20	4 noise levels (0.2, 0.4, 0.6, 0.8) x 5 seeds (1-5); each has one unpaired data set (X1, X2) and one paired data set
+Figure 2	distinct seeds	5	the same 5 seeds are used at every noise level
+Figure 2	guided-PLS fits	60	20 unpaired data sets x 3 metadata conditions (correct, partial, random); guidedPLS 1.3.1, solver = qr
+Figure 2	paired PLS fits	20	20 paired data sets; not recomputed for v1.3.1
+Revision A1 (gran_fixed)	input data sets	60	1 scenario(s) x 3 noise level(s) x 20 seeds
+Revision A1 (gran_fixed)	metadata variants fitted per data set	4	the same X1, X2 with labels at 4 granularities (K = 3, 5, 10, 20)
+Revision A1 (gran_fixed)	fits with guidedPLS 1.3.1	720	data sets x variants x 3 methods (gpls, aggpca, aggpca_ls)
+Revision A2 (gran_matched)	input data sets	240	4 scenario(s) x 3 noise level(s) x 20 seeds
+Revision A2 (gran_matched)	metadata variants fitted per data set	1	one (true labels)
+Revision A2 (gran_matched)	fits with guidedPLS 1.3.1	720	data sets x variants x 3 methods (gpls, aggpca, aggpca_ls)
+Revision B/C (imbalance)	input data sets	300	5 scenario(s) x 3 noise level(s) x 20 seeds
+Revision B/C (imbalance)	metadata variants fitted per data set	1	one (true labels)
+Revision B/C (imbalance)	fits with guidedPLS 1.3.1	900	data sets x variants x 3 methods (gpls, aggpca, aggpca_ls)
+Revision D (corruption)	input data sets	80	1 scenario(s) x 4 noise level(s) x 20 seeds
+Revision D (corruption)	metadata variants fitted per data set	12	correct, partial, random and 9 mislabelling fractions (0.00-0.80) on the same X1, X2
+Revision D (corruption)	fits with guidedPLS 1.3.1	2880	data sets x variants x 3 methods (gpls, aggpca, aggpca_ls)
+Revision total	input data sets	680	A1 60 + A2 240 + B/C 300 + D 80
+Revision total	fits with guidedPLS 1.3.1	5220	1,740 per method x 3 methods
+Revision total	distinct seeds	20	seeds 1-20 are reused in every scenario and noise level; n = 20 per condition, not 680
+Revision total	numerically distinct (X1, X2) data sets	640	inputs whose X1 and X2 both coincide (to rounding) with another input are counted once; see revision_input_reuse.tsv
+Revision D (corruption)	data sets shared with Figure 2	20	seeds 1-5 at the 4 noise levels are the same X1, X2 and labels as the Figure 2 data
+Revision D (corruption)	fits that repeat another fit's input	240	variant frac0.00 has the same labels as variant correct (80 data sets x 3 methods)

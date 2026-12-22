@@ -1,0 +1,16 @@
+check	result	detail
+計測表は 4 手法 x 4 サイズ x 3 回 = 48 行で、欠落・重複なし、実行環境は 1 種類	PASS	48 行, 問題 0 件; guidedPLS=1.3.1, R=4.7.0, BLAS=libblas.so.3, omp_threads=2, openblas_threads=1
+guidedPLS 1.3.1、BLAS 1 スレッド	PASS	-
+条件は N = 500 + 500、K = 5、k = 4、p2 = 0.8 x p1	PASS	-
+CPU 時間 / 経過時間が 1 に近い (1 スレッドで動いた)	PASS	0.917 - 1.050
+参考計測 (native) は別の環境で、正式な表と行を共有しない	PASS	正式 R 4.7.0 / 参考 R 4.5.1
+図の入力 (cost_summary.tsv) は 16 行で、1 回ごとの値から計算した平均・SD と一致	PASS	相対差の最大: 時間 2.8e-15, RSS 2.2e-15; SD の差 4.4e-16
+図の入力は guidedPLS 1.3.1 の計測だけ	PASS	guidedPLS 1.3.1
+旧計測 (v1.2.1) は別の表で、図の入力と値が重ならない	PASS	旧表の手法: gpls,gpls_irlba,aggpca
+時間比は平均どうしの比 (丸める前)	PASS	1.72 / 7.16 / 14.83 / 65.47
+7,200 特徴量の値が照合用の概数と一致 (時間 4 手法、ピーク RSS 2 手法、時間比)	PASS	23.831 / 0.364 / 1.09367 / 0.0353333 / 642.348 / 278.814 / 65.4698
+計測した fit のスコアは full SVD と一致 (thin QR、irlba; 許容超過 0)	PASS	24 比較, 最大の差 7.5e-14
+図 (PDF) の凡例のハイフン	NOTE	PDF では guided-PLS のハイフンがマイナス記号 (U+2212) として出力されている (PNG は通常のハイフン)
+図 (PDF) のフォント埋め込み	NOTE	Helvetica は埋め込まれていない (R の pdf() の既定)
+図 (PDF) に 4 系列の凡例、軸ラベルと単位、4 サイズの目盛りがある	PASS	-
+図 (PDF) に旧版の系列名 (guided-CCA、旧既定の表記) がない	PASS	-

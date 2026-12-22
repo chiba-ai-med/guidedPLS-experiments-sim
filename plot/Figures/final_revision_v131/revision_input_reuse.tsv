@@ -1,0 +1,11 @@
+matrix	input_a	input_b	noise	n_pairs	seeds	all_same_seed_and_noise	all_same_true_labels	max_abs_diff
+X1	corruption base	imbalance balanced	0.4	20	1-20	TRUE	TRUE	5.10702591327572e-15
+X1	corruption base	imbalance balanced	0.8	20	1-20	TRUE	TRUE	5.32907051820075e-15
+X2	corruption base	imbalance balanced	0.4	20	1-20	TRUE	TRUE	5.10702591327572e-15
+X2	corruption base	imbalance balanced	0.8	20	1-20	TRUE	TRUE	5.10702591327572e-15
+X1	imbalance high_diff	imbalance high_same	0.4	20	1-20	TRUE	TRUE	0
+X1	imbalance high_diff	imbalance high_same	0.8	20	1-20	TRUE	TRUE	0
+X1	imbalance high_diff	imbalance high_same	1.2	20	1-20	TRUE	TRUE	0
+X1	imbalance moderate_diff	imbalance moderate_same	0.4	20	1-20	TRUE	TRUE	0
+X1	imbalance moderate_diff	imbalance moderate_same	0.8	20	1-20	TRUE	TRUE	0
+X1	imbalance moderate_diff	imbalance moderate_same	1.2	20	1-20	TRUE	TRUE	0

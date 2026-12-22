@@ -3,6 +3,7 @@
 Bioinformatics BIOINF-2026-2613(Major Revision)に対する、このリポジトリ(シミュレーション)での追加実験のまとめです。原稿の改訂と Response to Reviewers の執筆に必要な事項だけを載せています。
 
 - 最終確認日:2026-12-09(確認内容は 9 章)
+- 改訂稿に渡す Figure 2 と計算コスト図の検算、採用する数値、英文の差し替え案:`docs/final_revision_v131.md`
 - 2026-12-22:guided-PLS と aggregated PCA の fit を guidedPLS v1.3.1 で再計算しました。評価値は 12/09 版と一致し、変わったのは計算コスト(3.5)だけです。記録は `docs/v131_migration.md`
 - 詳細な報告(Figure 2 修正の前後比較、再現方法、作業記録):`docs/revision_simulation_summary.md`
 - 数式と実装の定義:`docs/revision_methods_formulation.md`
@@ -20,7 +21,7 @@ Bioinformatics BIOINF-2026-2613(Major Revision)に対する、このリポジト
 
 - 特徴量数は 500 / 400(E を除く)、クラス内の潜在 SD は 0.3 で、Figure 2 と同じです。
 - 不均衡のクラスサイズ:balanced(100×5)、moderate(180, 130, 95, 60, 35)、high(320, 100, 50, 20, 10)。「同じ」は両モダリティで同じ並び、「逆順」は X2 のクラスサイズが逆順です。
-- データセットは 680 個(A1 60、A2 240、B/C 300、D 80)、fit は 14,600 回で、すべて正常終了しました。
+- データセットは 680 個(A1 60、A2 240、B/C 300、D 80)、fit は 14,600 回で、すべて正常終了しました。seed は全条件で同じ 1–20 を使っており、D のノイズ 0.4 / 0.8 の 40 個は B/C の balanced と同じデータなので、数値的に別のデータは 640 組です。独立なデータセットの数としては書けません(`docs/final_revision_v131.md` 6.1)。
 - 手法間の比較はすべて同一データセット上で行っています。BLAS は 1 スレッドです。
 - 潜在次元数は全手法共通で `min(k_max, K−1)` です(`k_max` は生成モデルの潜在次元 5 または 10)。評価ラベルは使っていません。旧規則 `min(k_max, K)` の結果も表に残しています(列 `k_rule`)。
 
