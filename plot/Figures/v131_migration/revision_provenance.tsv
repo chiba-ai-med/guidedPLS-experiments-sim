@@ -1,0 +1,77 @@
+table	source	method	k_rule	rows
+"components"	"reused (2026-12-08 results)"	"aggpca"	NA	9660
+"components"	"reused (2026-12-08 results)"	"aggpca_ls"	NA	9660
+"components"	"reused (2026-12-08 results)"	"gcca"	NA	9660
+"components"	"reused (2026-12-08 results)"	"gcca_pos"	NA	9660
+"components"	"reused (2026-12-08 results)"	"gcca_pos_l0.01"	NA	6300
+"components"	"reused (2026-12-08 results)"	"gcca_pos_l1"	NA	6300
+"components"	"reused (2026-12-08 results)"	"gcca_pos_l100"	NA	6300
+"components"	"reused (2026-12-08 results)"	"gpls"	NA	9660
+"components"	"reused (2026-12-08 results)"	"gpls_mean"	NA	9660
+"components"	"reused (2026-12-08 results)"	"gpls_sqrt"	NA	1500
+"components"	"reused (2026-12-08 results)"	"pls_paired"	NA	400
+"fit_stats"	"reused (2026-12-08 results)"	"gcca"	NA	1740
+"fit_stats"	"reused (2026-12-08 results)"	"gcca_pos"	NA	1740
+"fit_stats"	"reused (2026-12-08 results)"	"gcca_pos_l0.01"	NA	1260
+"fit_stats"	"reused (2026-12-08 results)"	"gcca_pos_l1"	NA	1260
+"fit_stats"	"reused (2026-12-08 results)"	"gcca_pos_l100"	NA	1260
+"fit_stats"	"reused (2026-12-08 results)"	"gpls_mean"	NA	1740
+"fit_stats"	"reused (2026-12-08 results)"	"gpls_sqrt"	NA	300
+"fit_stats"	"reused (2026-12-08 results)"	"pls_paired"	NA	80
+"fit_stats"	"v1.3.1 (recomputed)"	"aggpca"	NA	1740
+"fit_stats"	"v1.3.1 (recomputed)"	"aggpca_ls"	NA	1740
+"fit_stats"	"v1.3.1 (recomputed)"	"gpls"	NA	1740
+"metrics"	"reused (2026-12-08 results)"	"aggpca"	"K"	36900
+"metrics"	"reused (2026-12-08 results)"	"aggpca_ls"	"K"	36900
+"metrics"	"reused (2026-12-08 results)"	"gcca"	"Km1"	36900
+"metrics"	"reused (2026-12-08 results)"	"gcca"	"K"	36900
+"metrics"	"reused (2026-12-08 results)"	"gcca_pos"	"Km1"	36900
+"metrics"	"reused (2026-12-08 results)"	"gcca_pos"	"K"	36900
+"metrics"	"reused (2026-12-08 results)"	"gcca_pos_l0.01"	"Km1"	18900
+"metrics"	"reused (2026-12-08 results)"	"gcca_pos_l0.01"	"K"	18900
+"metrics"	"reused (2026-12-08 results)"	"gcca_pos_l1"	"Km1"	18900
+"metrics"	"reused (2026-12-08 results)"	"gcca_pos_l1"	"K"	18900
+"metrics"	"reused (2026-12-08 results)"	"gcca_pos_l100"	"Km1"	18900
+"metrics"	"reused (2026-12-08 results)"	"gcca_pos_l100"	"K"	18900
+"metrics"	"reused (2026-12-08 results)"	"gpls"	"K"	36900
+"metrics"	"reused (2026-12-08 results)"	"gpls_mean"	"Km1"	36900
+"metrics"	"reused (2026-12-08 results)"	"gpls_mean"	"K"	36900
+"metrics"	"reused (2026-12-08 results)"	"gpls_sqrt"	"Km1"	4500
+"metrics"	"reused (2026-12-08 results)"	"gpls_sqrt"	"K"	4500
+"metrics"	"reused (2026-12-08 results)"	"pls_paired"	"Km1"	1200
+"metrics"	"reused (2026-12-08 results)"	"pls_paired"	"K"	1200
+"metrics"	"v1.3.1 (recomputed)"	"aggpca"	"Km1"	36900
+"metrics"	"v1.3.1 (recomputed)"	"aggpca_ls"	"Km1"	36900
+"metrics"	"v1.3.1 (recomputed)"	"gpls"	"Km1"	36900
+"perclass"	"reused (2026-12-08 results)"	"aggpca"	"K"	35400
+"perclass"	"reused (2026-12-08 results)"	"aggpca_ls"	"K"	35400
+"perclass"	"reused (2026-12-08 results)"	"gcca"	"Km1"	35400
+"perclass"	"reused (2026-12-08 results)"	"gcca"	"K"	35400
+"perclass"	"reused (2026-12-08 results)"	"gcca_pos"	"Km1"	35400
+"perclass"	"reused (2026-12-08 results)"	"gcca_pos"	"K"	35400
+"perclass"	"reused (2026-12-08 results)"	"gcca_pos_l0.01"	"Km1"	12600
+"perclass"	"reused (2026-12-08 results)"	"gcca_pos_l0.01"	"K"	12600
+"perclass"	"reused (2026-12-08 results)"	"gcca_pos_l1"	"Km1"	12600
+"perclass"	"reused (2026-12-08 results)"	"gcca_pos_l1"	"K"	12600
+"perclass"	"reused (2026-12-08 results)"	"gcca_pos_l100"	"Km1"	12600
+"perclass"	"reused (2026-12-08 results)"	"gcca_pos_l100"	"K"	12600
+"perclass"	"reused (2026-12-08 results)"	"gpls"	"K"	35400
+"perclass"	"reused (2026-12-08 results)"	"gpls_mean"	"Km1"	35400
+"perclass"	"reused (2026-12-08 results)"	"gpls_mean"	"K"	35400
+"perclass"	"reused (2026-12-08 results)"	"gpls_sqrt"	"Km1"	3000
+"perclass"	"reused (2026-12-08 results)"	"gpls_sqrt"	"K"	3000
+"perclass"	"reused (2026-12-08 results)"	"pls_paired"	"Km1"	800
+"perclass"	"reused (2026-12-08 results)"	"pls_paired"	"K"	800
+"perclass"	"v1.3.1 (recomputed)"	"aggpca"	"Km1"	35400
+"perclass"	"v1.3.1 (recomputed)"	"aggpca_ls"	"Km1"	35400
+"perclass"	"v1.3.1 (recomputed)"	"gpls"	"Km1"	35400
+"spectrum"	"reused (2026-12-08 results)"	"aggpca"	NA	10860
+"spectrum"	"reused (2026-12-08 results)"	"aggpca_ls"	NA	10860
+"spectrum"	"reused (2026-12-08 results)"	"gcca"	NA	9660
+"spectrum"	"reused (2026-12-08 results)"	"gcca_pos"	NA	14340
+"spectrum"	"reused (2026-12-08 results)"	"gcca_pos_l0.01"	NA	8820
+"spectrum"	"reused (2026-12-08 results)"	"gcca_pos_l1"	NA	8820
+"spectrum"	"reused (2026-12-08 results)"	"gcca_pos_l100"	NA	8820
+"spectrum"	"reused (2026-12-08 results)"	"gpls"	NA	14340
+"spectrum"	"reused (2026-12-08 results)"	"gpls_mean"	NA	14340
+"spectrum"	"reused (2026-12-08 results)"	"gpls_sqrt"	NA	2100

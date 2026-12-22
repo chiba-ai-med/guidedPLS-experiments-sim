@@ -7,6 +7,7 @@ Bioinformatics BIOINF-2026-2613(Major Revision)の査読コメントに対応す
 - 定式化と実装の詳細:`docs/revision_methods_formulation.md`
 - 数値の出典:`plot/Figures/revision/tables/`(本文の値は特記しない限り 20 seed の平均と 95% 信頼区間)
 - 再現方法と使用バージョン:11 章
+- 2026-12-22:guided-PLS と aggregated PCA の fit を guidedPLS v1.3.1 で再計算しました(`docs/v131_migration.md`)。評価値は本書の値と一致します。計算コスト(5.5)と使用バージョン(11 章)は v1.3.1 の内容に更新しました。それ以外の記述は 12/09 時点のままです
 
 ## 1. 要点
 
@@ -16,7 +17,7 @@ Bioinformatics BIOINF-2026-2613(Major Revision)の査読コメントに対応す
 4. **Figure 2 の潜在次元数を 5 から 4 に変更しました。** K=5 でランクは 4 なので、第 5 成分は数値的に不定でした。ARI、NMI、kNN 精度の変化は小さく、結論は変わりません(3 章)。
 5. **Metadata-guided CCA は比較対象から除外しました。** 検討した結果、実装上の問題、正則化パラメータへの強い依存、計算コストが確認されたためです。結果とコードは保存しています(7.1)。
 6. **Multi-block PLS の追加実験は行いません。** 対応するサンプルが必要で diagonal integration に直接使えず、カテゴリ集約行列に適用すると guided-PLS と等価になるためです(7.2)。
-7. **計算コスト**は aggregated PCA が最小です。guided-PLS は既定の full SVD だと特徴量数の 3 乗で増えますが、切断 SVD(`fullrank=FALSE`)なら 7,200 特徴量で 1.7 秒です。
+7. **計算コスト**は aggregated PCA が最小です。guided-PLS は v1.3.x の既定(thin QR)で 7,200 特徴量を 0.36 秒で処理します。v1.2.x までの既定だった full SVD は特徴量数の 3 乗で増え、同じ条件で 24 秒かかります。
 
 ## 2. 方針の決定事項(2026-12-09 著者決定)
 
@@ -176,17 +177,19 @@ Figure 2 の値は、追加実験 D(`corruption`)の同じ seed 1–5 の値(gui
 
 ### 5.5 計算コスト(E、Figure R4)
 
-N=500、1 スレッド、fit のみの時間とプロセスのピーク RSS です。
+fit のみの時間とプロセスのピーク RSS です。N=500、1 スレッド、3 回の平均です。guidedPLS v1.3.1 で 2026-12-22 に測り直した値です(`docs/v131_migration.md` 5 章)。
 
 | 手法 | 900 特徴量 | 1,800 | 3,600 | 7,200 | 7,200 でのピーク RSS |
 |---|---|---|---|---|---|
-| Aggregated PCA | 0.08 s | 0.08 s | 0.11 s | 0.19 s | 225 MB |
-| guided-PLS(切断 SVD、`fullrank=FALSE`) | 0.11 s | 0.28 s | 0.71 s | 1.7 s | 357 MB |
-| guided-PLS(full SVD、既定) | 0.17 s | 1.2 s | 7.9 s | 69 s | 712 MB |
+| Aggregated PCA(`aggrPCA`) | 0.008 s | 0.012 s | 0.020 s | 0.035 s | 197 MB |
+| guided-PLS(thin QR、v1.3.x の既定) | 0.043 s | 0.061 s | 0.19 s | 0.36 s | 279 MB |
+| guided-PLS(切断 SVD、`solver="irlba"`) | 0.052 s | 0.091 s | 0.43 s | 1.1 s | 376 MB |
+| guided-PLS(full SVD、`solver="svd"`。v1.2.x までの既定) | 0.075 s | 0.43 s | 2.8 s | 24 s | 642 MB |
 
-- カテゴリ数 K は計算時間にほぼ影響しません(K=3–20 で guided-PLS は 0.19–0.26 秒)。
-- guided-PLS は既定で p1 × p2 行列の full SVD を行うため特徴量数の 3 乗で増えます。ランクは K−1 しかないので、切断 SVD で十分です。
-- aggregated PCA は K × (p1+p2) 行列の SVD だけなので最も軽く、p1 × p2 行列を作りません。
+- カテゴリ数 K は計算時間にほぼ影響しません。
+- full SVD は p1 × p2 行列を分解するため特徴量数の 3 乗で増えます。thin QR はこの行列を作らず、K × K の小さな行列の SVD だけで同じ厳密解を得ます。7,200 特徴量で 65 倍速く、ピーク RSS は 57% 小さくなります。900 特徴量では 1.7 倍で、ピーク RSS は変わりません。
+- aggregated PCA は K × (p1+p2) 行列の SVD だけなので最も軽いです。
+- 12/08 に v1.2.1 で測った値は full SVD 0.17 / 1.2 / 7.9 / 69 秒、切断 SVD 0.11 / 0.28 / 0.71 / 1.7 秒、aggregated PCA 0.08 / 0.08 / 0.11 / 0.19 秒でした(`cost_summary_v1.2.1_reference.tsv`)。他の計算と並走していた日の計測で、上の表とは比べられません。7.1 の guided-CCA の計算コストはこの日の計測です。
 
 ## 6. guided-PLS が優位な条件、優位でない条件
 
@@ -195,7 +198,7 @@ N=500、1 スレッド、fit のみの時間とプロセスのピーク RSS で�
 - 正しいメタデータがあれば、対応のあるサンプルを使う paired PLS と同等以上(5.4)。
 - 均衡データでは aggregated PCA とほぼ同等(kNN 精度の差 0.01 未満)。
 - 逆順の不均衡でのクラスタリング指標(ARI)は、mean 正規化 guided-PLS が aggregated PCA (LS) を上回る(0.954 対 0.693)。ただし mean 正規化は実験側の変種で、パッケージの標準動作ではありません。
-- 切断 SVD を使えば計算コストは aggregated PCA に次いで小さい。
+- 計算コストは既定の設定(thin QR)で aggregated PCA に次いで小さい。
 
 **優位でない**
 
@@ -265,7 +268,7 @@ N=500、1 スレッド、fit のみの時間とプロセスのピーク RSS で�
 | R1 Major 1(導出) | `revision_methods_formulation.md` 1 章 | パッケージの実際の計算手順と要素ごとの定義。導出自体は原稿側の作業 |
 | R1 Major 2(スコアの定義) | 同 1 章 手順 7 | サンプル単位スコアは $Z_m = X_m W_m$。パッケージの `scoreX1/2` がこれに当たる |
 | R1 Major 4(kNN とクラスタリング) | 同 7 章、本書 3 章 | k-means(nstart 20、seed 固定)、kNN k=5、両方向の平均 |
-| R1 Major 6、R3(Seurat との比較) | 5.5、Figure R4 | 特徴量対応が不要で軽量という位置づけの根拠(切断 SVD で 7,200 特徴量 1.7 秒) |
+| R1 Major 6、R3(Seurat との比較) | 5.5、Figure R4 | 特徴量対応が不要で軽量という位置づけの根拠(既定の thin QR で 7,200 特徴量 0.36 秒。12/08 の v1.2.1 では切断 SVD で 7,200 特徴量 1.7 秒) |
 | **R1 Major 7(粒度と不均衡)** | A1、A2、B/C。Figure R1、R2 | ランクはちょうど K−1。有効成分数は K−1 まで。不均衡では少数クラスが落ち、実験側の sqrt 正規化で緩和 |
 | R1 Minor 2(seed) | 本書 3、4 章、`manifest_*.tsv` | 全実験の seed を記録。評価の k-means も固定(Figure 2 を含む) |
 | **R2 Major 1(cross-association の定義、クラスサイズ)** | `revision_methods_formulation.md` 1–2 章、B/C、Figure R2 | 要素ごとの定義。重みは $n_{1k} n_{2k}$ で非正規化。不均衡時の偏りを定量化。正規化 3 条件の比較 |
@@ -340,17 +343,19 @@ snakemake -s workflow/Snakefile --cores 8 -p
 snakemake -s workflow/Snakefile_revision --cores 16 -p
 ```
 
-| 実験 | guidedPLS | 入手元 |
+| 結果 | guidedPLS | 入手元 |
 |---|---|---|
-| Figure 2(`workflow/Snakefile`) | v1.2.0 | conda 環境 `r-guidedpls`(R 4.5.1)。**変更していません** |
-| 追加実験(`workflow/Snakefile_revision`) | v1.2.1(commit `ab5a14e`)、iTensor v1.0.8(commit `9d33b60`) | ワークフローが `output/revision/Rlib` に固定 SHA で導入 |
+| Figure 2 の guided-PLS、追加実験の `gpls` / `aggpca` / `aggpca_ls`(`k_rule = "Km1"`)、計算コスト | v1.3.1(commit `e6c1678`) | コンテナ `ghcr.io/rikenbit/guidedpls:e6c1678`(`--use-singularity`)。付けない場合は専用ライブラリ `output/v131/Rlib` |
+| 追加実験のそれ以外(`gpls_sqrt`、`gpls_mean`、`pls_paired`、`k_rule = "K"`、特異値とランクの表、guided-CCA) | v1.2.1(commit `ab5a14e`)、iTensor v1.0.8(commit `9d33b60`)。2026-12-08 の結果を再利用 | `output/revision/Rlib` |
+| Figure 2 の paired PLS | 使わない(base R)。2026-12-09 の結果を再利用 | conda 環境 `r-guidedpls`(R 4.5.1) |
 
-- v1.2.1 を使った理由は guided-CCA(`sumcor=TRUE`)が v1.2.0 でエラーになるためです。guided-PLS 本体のスコアは両版で一致します(T10)。
+- conda 環境の guidedPLS は v1.2.0 のままで、評価、集計、図にだけ使っています。
+- v1.3.1 での再実行の方法、旧結果との照合、実行環境は `docs/v131_migration.md` にあります。上のコマンドには `--use-singularity` などのオプションが必要です。
+- 12/08 の実行で v1.2.1 を使った理由は、guided-CCA(`sumcor=TRUE`)が v1.2.0 でエラーになるためです。
 - 追加実験は BLAS 1 スレッド固定です。版の記録は `plot/Figures/revision/tables/manifest_software.tsv` にあります。
-- 追加実験のワークフローは極小テスト(T1–T10)が通らないと fit を実行しません。
 - Figure 2 と追加実験の D(`corruption`)は同じ `src/simulate_data.R` を同じ引数で使い、seed 1–5 のデータは完全に一致します。
 - `--config`、`--forcerun`、`--rerun-triggers` のように複数の値を取るフラグは、後ろに書いたターゲットを引数として取り込みます。ターゲットを先に書いてください。
-- 中間ファイル(`output/`)は version 管理外です。図と集計表は commit 済みです。
+- 中間ファイル(`output/`)は version 管理外です。図と集計表は commit 済みです。`output/revision/` などの旧結果は現在の表の入力なので、削除しないでください。
 
 ## 12. 成果物
 

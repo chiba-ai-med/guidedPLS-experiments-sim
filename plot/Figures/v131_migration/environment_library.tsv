@@ -1,0 +1,10 @@
+item	version_or_value	note
+guidedPLS	1.3.1	e6c1678c3fe36edc4ac68cdbacaa0234e584c161
+library	/home/koki/dev/guidedPLS-experiments-sim/output/v131/Rlib	-
+R	4.5.1	-
+irlba	2.3.7	conda env r-guidedpls
+Matrix	1.7.5	conda env r-guidedpls
+BLAS	libopenblasp-r0.3.30.so	-
+LAPACK	libopenblasp-r0.3.30.so	-
+host	koki-ws-01	-
+installed	2026-12-22 12:47	-

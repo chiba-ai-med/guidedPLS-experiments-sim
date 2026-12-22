@@ -37,11 +37,11 @@ snakemake -s workflow/Snakefile --cores 8 -p
 
 ## R environment
 
-Scripts use the `r-guidedpls` conda env on the dev machine (R 4.5.1, with `guidedPLS` v1.2.0 — do not upgrade it; the revision workflow brings its own v1.2.1 —, `RANN`, `cluster`, `ggplot2`, `patchwork`, `yaml`). ARI/NMI are implemented inline in `src/evaluate.R` (no `aricode`/`mclust` dependency).
+Evaluation, statistics and figures use the `r-guidedpls` conda env on the dev machine (R 4.5.1, `RANN`, `cluster`, `ggplot2`, `patchwork`, `yaml`; it also holds `guidedPLS` v1.2.0 — do not upgrade it). Since 2026-12-22 the guided-PLS / aggregated-PCA fits use guidedPLS v1.3.1 (see "guidedPLS v1.3.1 migration" below). ARI/NMI are implemented inline in `src/evaluate.R` (no `aricode`/`mclust` dependency).
 
 ## guidedPLS API
 
-`guidedPLS::guidedPLS(X1, X2, Y1, Y2, k, cortest=FALSE, fullrank=TRUE, sumcor=FALSE, lambda=1e-6, verbose=FALSE)` — outputs include `$scoreX1`, `$scoreX2`.
+v1.3.1: `guidedPLS::guidedPLS(X1, X2, Y1, Y2, k, cortest=FALSE, fullrank=TRUE, sumcor=FALSE, lambda=1e-6, verbose=FALSE, solver=c("auto","qr","svd","irlba"))` — outputs include `$scoreX1`, `$scoreX2`; `$res$d` holds only the first k singular values. `guidedPLS::aggrPCA(X1, X2, Y1, Y2, k, proj=c("unit","ls"))` — needs an uncentred 0/1 `Y` and stops if k exceeds the numerical rank (K − 1).
 
 ## Revision experiments (Bioinformatics major revision)
 
@@ -57,3 +57,12 @@ Facts worth knowing before touching it:
 - The author closed the additional analyses in this repository on 2026-12-09. Do not propose new experiments here.
 - Multi-argument Snakemake flags (`--forcerun`, `--rerun-triggers`, `--config`) swallow targets written after them; put targets first.
 - With `--config`, put targets before the flag (`snakemake ... <targets> --config seeds="[1]"`).
+
+## guidedPLS v1.3.1 migration (2026-12-22)
+
+- Config `config/config_v131.yaml`; code `src/v131/`, `src/revision/run_methods_v131.R`, `workflow/v131_common.smk`, `workflow/revision_v131.smk`; record `docs/v131_migration.md`; comparison tables `plot/Figures/v131_migration/`; pre-migration figures and tables `plot/Figures/archive_pre_v131/`.
+- Recomputed with v1.3.1: Figure 2 guided-PLS conditions (60 fits, `solver = "qr"`), revision `gpls` / `aggpca` / `aggpca_ls` at `k_rule = "Km1"` (5,220 fits), cost experiment E. Everything else (paired PLS, `gpls_sqrt`, `gpls_mean`, `k_rule = "K"`, spectrum / rank / component tables, guided-CCA) is the 2026-12-08/09 result, read from `output/{analysis,evaluation,revision}/`. Those directories are inputs now: never delete or regenerate them, and never force a full rerun.
+- New results go to `output/v131/` (may be a symlink to another disk). The fit rules have `container: ghcr.io/rikenbit/guidedpls:e6c1678`; without `--use-singularity` they use the private library `output/v131/Rlib`. The formal run used the container (R 4.7.0, OpenBLAS 0.3.32); the dry-run is clean only with the same `--use-singularity ... --config v131_container=<sandbox>` options, because Snakemake treats a different container image as a changed software environment.
+- `src/revision/common.R` and `methods.R` are inputs of `rev_tiny_test`; editing them makes Snakemake want to rerun all v1.2.1 fits. Put new code elsewhere.
+- `plot/Figures/revision/archive_guided_cca/` and `plot/Figures/archive_fig2_k5/` are frozen; `rev_summarize` writes the CCA tables to a scratch directory and `rev_figures_with_gcca` is not part of `rule all`.
+- Component signs depend on the solver and on the BLAS build (old vs v1.3.1, and container vs private library differ). Compare scores with one sign per component shared by X1 and X2 (`src/v131/compare_helpers.R`).

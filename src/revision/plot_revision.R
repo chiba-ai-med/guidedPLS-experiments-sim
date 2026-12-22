@@ -224,12 +224,15 @@ save_fig(pl, "FigS_cca_lambda", 220, 130)
 # FigR4: computational cost
 # =============================================================================
 C <- rd("cost_summary.tsv")
-C_LAB <- c(gpls = "guided-PLS (full SVD, default)", gpls_irlba = "guided-PLS (truncated SVD)",
-           aggpca = "Aggregated PCA", gcca = "guided-CCA (package)",
-           gcca_pos = "guided-CCA (positive eigenvalues)")
-C_COL <- c(gpls = "#257de0", gpls_irlba = "#6a4ce2", aggpca = "#f47230", gcca = "#ee7fac", gcca_pos = "#008a17")
-C_SHP <- c(gpls = 16, gpls_irlba = 15, aggpca = 18, gcca = 4, gcca_pos = 8)
-c_ms <- cca_ms(names(C_LAB))
+# guidedPLS v1.3.1: 既定 (solver = "auto") は thin QR。full SVD は solver = "svd"。
+C_LAB <- c(gpls_qr = "guided-PLS (thin QR, default)", gpls_svd = "guided-PLS (full SVD)",
+           gpls_irlba = "guided-PLS (truncated SVD)", aggpca = "Aggregated PCA",
+           gcca = "guided-CCA (package)", gcca_pos = "guided-CCA (positive eigenvalues)")
+C_COL <- c(gpls_qr = "#257de0", gpls_svd = "#666666", gpls_irlba = "#6a4ce2", aggpca = "#f47230",
+           gcca = "#ee7fac", gcca_pos = "#008a17")
+C_SHP <- c(gpls_qr = 16, gpls_svd = 1, gpls_irlba = 15, aggpca = 18, gcca = 4, gcca_pos = 8)
+c_ms <- intersect(cca_ms(names(C_LAB)), unique(C$method))
+C <- C[method %in% c_ms]
 cp <- function(y, ylab) ggplot(C, aes(p1 + p2, .data[[y]], colour = method, shape = method, group = method)) +
   geom_line(linewidth = 0.6) + geom_point(size = 2.2) +
   scale_x_log10(breaks = sort(unique(C$p1 + C$p2))) + scale_y_log10() +

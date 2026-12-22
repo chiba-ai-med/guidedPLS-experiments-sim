@@ -95,6 +95,8 @@ $$G_m^{(a)} = D_m^{-a}\, Y_m^\top \tilde X_m, \qquad a \in \{0,\ \tfrac12,\ 1\}$
 
 他のベンチマークリポジトリでも同じ手法を使えるように、定式化と実装を 3.1–3.4 にまとめます。実装は `src/revision/methods.R` の `fit_aggpca(X1, X2, Y1, Y2, k, proj)` です(`proj = "unit"` が `aggpca`、`proj = "ls"` が `aggpca_ls`)。
 
+**2026-12-22 追記**:この手法は guidedPLS v1.3.0 以降で `guidedPLS::aggrPCA(X1, X2, Y1, Y2, k, proj = "unit" / "ls")` として提供されています。掲載用の結果は v1.3.1 の `aggrPCA()` で計算したもので、`fit_aggpca()` の結果と 2e-13 以内で一致します(`docs/v131_migration.md`)。他のリポジトリではパッケージの関数を使ってください。`aggrPCA()` は未中心化の 0/1 の `Y` を要求し、片方にしかないカテゴリを警告つきで除外し、数値ランクを超える k では停止します。
+
 ### 3.1 定式化
 
 1. カテゴリ平均 $A_m = D_m^{-1} Y_m^\top X_m \in \mathbb{R}^{K \times p_m}$。
@@ -222,6 +224,8 @@ guided-PLS(1 章)の $M = \bar G_1^\top \bar G_2$ は、これと次の条件で
 k-means の直前に `set.seed(seed)`(データセットの seed)を置いています。`src/evaluate.R`(Figure 2)も 2026-12 の改訂で同じ規則に揃えました(それ以前は未固定)。
 
 ## 8. 実装ファイル
+
+2026-12-22 以降、`gpls`、`aggpca`、`aggpca_ls` の掲載用の結果は `src/revision/run_methods_v131.R`(guidedPLS v1.3.1 の `guidedPLS(solver = "qr")` と `aggrPCA()`)で計算しています。下の表は 12/08 の実行で使ったファイルで、正規化の変種、paired PLS、特異値の解析は今もこれらの結果です。
 
 | ファイル | 内容 |
 |---|---|

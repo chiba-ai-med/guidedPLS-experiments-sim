@@ -14,6 +14,8 @@ agg_csv   <- args[1]
 sim_root  <- args[2]
 out_dir   <- args[3]
 suppl_dir <- args[4]
+# guided-PLS のスコアの場所 (v1.3.1 の再計算結果)。省略時は従来どおり output/analysis/。
+guided_root <- if (length(args) >= 5) args[5] else NULL
 
 dir.create(out_dir,   recursive = TRUE, showWarnings = FALSE)
 dir.create(suppl_dir, recursive = TRUE, showWarnings = FALSE)
@@ -81,8 +83,10 @@ if (length(rep_sim_dirs) > 0) {
                           basename(rep_sim))
   long_list <- list()
   for (cond in cond_order) {
-    fp1 <- file.path(score_root, cond, "scoreX1.csv")
-    fp2 <- file.path(score_root, cond, "scoreX2.csv")
+    root_c <- if (!is.null(guided_root) && grepl("^guidedpls_", cond))
+      file.path(guided_root, basename(rep_sim)) else score_root
+    fp1 <- file.path(root_c, cond, "scoreX1.csv")
+    fp2 <- file.path(root_c, cond, "scoreX2.csv")
     if (!file.exists(fp1) || !file.exists(fp2)) next
     s1 <- read.csv(fp1); s2 <- read.csv(fp2)
     if (ncol(s1) < 2 || ncol(s2) < 2) next

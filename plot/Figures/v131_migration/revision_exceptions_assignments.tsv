@@ -1,0 +1,1 @@
+exp	scenario	noise	seed	variant	method	truth_level	n_x1	n_x2	knn_pred_diff_1to2	knn_pred_diff_2to1	cluster_diff_X1	cluster_diff_X2	old_recomputed_maxdiff	score_maxabs	crossdist_maxabs	n_exceed

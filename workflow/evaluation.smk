@@ -32,7 +32,7 @@ rule evaluate_condition:
     params:
         knn_k = config["eval_knn_k"],
     wildcard_constraints:
-        condition = "|".join(CONDITIONS),
+        condition = "pls_paired",      # guided-PLS の条件は下の evaluate_condition_v131
     shell:
         """
         Rscript src/evaluate.R \
@@ -42,16 +42,39 @@ rule evaluate_condition:
             {wildcards.condition} {params.knn_k} {output.csv} {wildcards.seed}
         """
 
+# guided-PLS (v1.3.1) の評価。評価スクリプトと引数は上と同じ。
+rule evaluate_condition_v131:
+    input:
+        unpack(_label_files),
+        s1 = FIG2_V131 + "/analysis/noise{noise}_seed{seed}/{condition}/scoreX1.csv",
+        s2 = FIG2_V131 + "/analysis/noise{noise}_seed{seed}/{condition}/scoreX2.csv",
+    output:
+        csv = FIG2_V131 + "/evaluation/noise{noise}_seed{seed}/{condition}.csv",
+    params:
+        knn_k = config["eval_knn_k"],
+    wildcard_constraints:
+        condition = "|".join(GUIDED_CONDITIONS),
+    shell:
+        """
+        Rscript src/evaluate.R \
+            {input.s1} {input.s2} \
+            {input.lab1} {input.lab2} \
+            {input.h1} {input.h2} \
+            {wildcards.condition} {params.knn_k} {output.csv} {wildcards.seed}
+        """
+
+# 条件ごとの評価結果の場所: pls_paired は 2026-12-09 版、guided-PLS は v1.3.1
+def _eval_csv(cond):
+    root = "output/evaluation" if cond == "pls_paired" else FIG2_V131 + "/evaluation"
+    return root + "/noise{noise}_seed{seed}/" + cond + ".csv"
+
 rule aggregate_metrics:
     input:
-        expand(
-            "output/evaluation/noise{noise}_seed{seed}/{condition}.csv",
-            noise=config["noise_levels"],
-            seed=config["seeds"],
-            condition=CONDITIONS,
-        ),
+        # 行の順序は 2026-12-09 版と同じ (noise → seed → condition)
+        [_eval_csv(c).format(noise=n, seed=sd)
+         for n in config["noise_levels"] for sd in config["seeds"] for c in CONDITIONS],
     output:
-        csv = "output/evaluation/metrics.csv",
+        csv = FIG2_V131 + "/evaluation/metrics.csv",
     run:
         import csv, re, os
         rows = []

@@ -1,0 +1,4 @@
+condition	fits	knn_pred_changed	cluster_assign_changed
+"guidedpls_correct"	20	0	0
+"guidedpls_partial"	20	0	0
+"guidedpls_random"	20	0	0

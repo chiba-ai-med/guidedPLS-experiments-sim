@@ -1,0 +1,21 @@
+# =============================================================================
+# guidedPLS v1.3.1 への移行 (2026-12-22) — 両ワークフロー共通の設定
+#
+#   workflow/Snakefile          (Figure 2)       guided-PLS 3 条件を solver="qr" で再計算
+#   workflow/Snakefile_revision (査読対応実験)   gpls / aggpca / aggpca_ls を再計算
+#
+# 旧結果 (Figure 2: v1.2.0, 査読対応: v1.2.1 + 実験側 fit_aggpca) は上書きしない。
+# 新しい計算結果はすべて out_root 以下に出す。
+# =============================================================================
+rlib: "output/v131/Rlib"            # v1.3.1 専用の R ライブラリ (conda 環境と output/revision/Rlib は変更しない)
+guidedpls_version: "1.3.1"
+guidedpls_sha: "e6c1678c3fe36edc4ac68cdbacaa0234e584c161"   # rikenbit/guidedPLS
+out_root: "output/v131"
+solver: "qr"                         # guidedPLS(..., solver = "qr")
+
+# 査読対応実験で v1.3.1 に置き換える手法 (k_rule = "Km1" のみ)。
+# gpls_sqrt / gpls_mean / pls_paired / guided-CCA と k_rule = "K" は旧結果を再利用する。
+revision_methods: [gpls, aggpca, aggpca_ls]
+
+# 実験 E (計算コスト)。条件は config_revision.yaml の cost と同じ。
+cost_methods: [gpls_svd, gpls_qr, gpls_irlba, aggpca]

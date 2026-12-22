@@ -1,0 +1,3 @@
+step	processes	environment
+revision fits (run_methods_v131.R, one process per data set)	680	guidedPLS 1.3.1  SHA container:/data2/singularity/images/guidedpls_e6c1678_sandbox  from /usr/local/lib/R/site-library/guidedPLS  R=4.7.0  BLAS=libblas.so.3  LAPACK=libopenblasp-r0.3.32.so  OMP_NUM_THREADS=2  OPENBLAS_NUM_THREADS=1  host=koki-ws-01 
+Figure 2 fits (run_guidedpls.R)	60	guidedPLS 1.3.1  SHA container:/data2/singularity/images/guidedpls_e6c1678_sandbox  from /usr/local/lib/R/site-library/guidedPLS  R=4.7.0  BLAS=libblas.so.3  LAPACK=libopenblasp-r0.3.32.so  OMP_NUM_THREADS=2  OPENBLAS_NUM_THREADS=1  host=koki-ws-01

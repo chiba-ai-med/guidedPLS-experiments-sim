@@ -13,12 +13,19 @@
 #   - paired_differences の BH 補正: 掲載用は guided-CCA を除いた比較の中で補正。
 #     <cca_dir> 側は全手法を含めた補正 (除外前と同じ値)。
 # =============================================================================
-# Usage: Rscript src/revision/summarize_revision.R <in_dir> <config.yaml> <out_dir> <cca_dir>
+# Usage: Rscript src/revision/summarize_revision.R <in_dir> <config.yaml> <out_dir> <cca_dir> \
+#   <config_v131.yaml> <old_cost.tsv> [environment_runs.tsv]
+#
+# 2026-12-22: <in_dir> は src/v131/merge_tables.R の表。gpls / aggpca / aggpca_ls の
+# k_rule = "Km1" は guidedPLS v1.3.1 の値、それ以外は 2026-12-08 版 (v1.2.1) の値
+# (<in_dir>/provenance.tsv)。計算コスト (実験 E) は v1.3.1 で測り直した値を
+# cost_summary.tsv に、v1.2.1 の記録を cost_summary_v1.2.1_reference.tsv に書く。
 # =============================================================================
 
 suppressPackageStartupMessages(library(data.table))
 args <- commandArgs(trailingOnly = TRUE)
 in_dir <- args[1]; cfg_f <- args[2]; out_dir <- args[3]; cca_dir <- args[4]
+v131 <- yaml::read_yaml(args[5]); old_cost_f <- args[6]
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(cca_dir, recursive = TRUE, showWarnings = FALSE)
 cfg <- yaml::read_yaml(cfg_f)
@@ -121,13 +128,18 @@ fit_dt <- fs[, .(n = .N, n_failed = sum(status != "ok"),
              by = .(exp, scenario, variant, K_meta, method, k_fit)]
 fit_dt[!is.finite(replica_maxdiff), replica_maxdiff := NA]
 wr(fit_dt, "fit_cost_summary.tsv")
-cost <- rd("cost")
-cost_dt <- cost[, .(n = .N, time_mean = mean(time_sec), time_sd = sd(time_sec),
+cost_tab <- function(cost) cost[, .(n = .N, time_mean = mean(time_sec), time_sd = sd(time_sec),
                     rss_peak_mb_mean = mean(rss_peak_mb),
                     rss_fit_delta_mb_mean = mean(rss_peak_mb - rss_before_mb),
                     r_heap_peak_mb_mean = mean(r_heap_peak_mb)),
                 by = .(method, p1, p2, n1, n2, K, k)]
-wr(cost_dt, "cost_summary.tsv")
+cost_dt <- cost_tab(rd("cost"))               # guidedPLS v1.3.1 (2026-12-22 計測)
+cost_dt[, package := paste("guidedPLS", v131$guidedpls_version)]
+fwrite(cost_dt, file.path(out_dir, "cost_summary.tsv"), sep = "\t", na = "NA")
+# v1.2.1 の記録 (2026-12-08 計測)。計測日と負荷が違うので v1.3.1 の値との比は取らない。
+cost_old <- cost_tab(fread(old_cost_f, sep = "\t"))[!is_cca(method)]
+cost_old[, package := "guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"]
+fwrite(cost_old, file.path(out_dir, "cost_summary_v1.2.1_reference.tsv"), sep = "\t", na = "NA")
 
 # ---- 実験条件と seed の記録 ---------------------------------------------------
 man <- unique(m[, .(exp, scenario, noise, seed)])
@@ -142,10 +154,22 @@ design <- m[!is_cca(method), .(n_seeds = uniqueN(seed), seeds = paste(range(seed
                 methods = paste(unique(method), collapse = ",")), by = .(exp, scenario)]
 fwrite(design, file.path(out_dir, "manifest_design.tsv"), sep = "\t", na = "NA")
 ver <- file.path(cfg$rlib, "versions.tsv")
-info <- c(if (file.exists(ver)) readLines(ver),
-          sprintf("guidedPLS(conda env r-guidedpls)\t%s\tused for Figure 2 (workflow/Snakefile); not used for revision fits",
-                  tryCatch(as.character(packageVersion("guidedPLS")), error = function(e) NA)),
-          sprintf("BLAS\t%s\tthreads=1", basename(sessionInfo()$BLAS)),
+v_old <- if (file.exists(ver)) readLines(ver) else character(0)
+gp_old <- strsplit(grep("^guidedPLS\t", v_old, value = TRUE), "\t")[[1]]
+it_old <- strsplit(grep("^iTensor\t", v_old, value = TRUE), "\t")[[1]]
+# v1.3.1 の fit を実行した環境 (各 fit プロセスの記録を collect_environment.R が集めたもの)
+env_lines <- if (length(args) >= 7 && file.exists(args[7])) {
+  e <- fread(args[7], sep = "\t")
+  sprintf("fit environment (v1.3.1)\t%d processes\t%s: %s", e$processes, e$step, e$environment)
+} else character(0)
+info <- c(sprintf("guidedPLS\t%s\t%s; gpls (solver=%s), aggpca and aggpca_ls (aggrPCA) with k_rule=Km1; Figure 2 guided-PLS; cost (experiment E)",
+                  v131$guidedpls_version, v131$guidedpls_sha, v131$solver),
+          sprintf("guidedPLS (reused results)\t%s\t%s; replica-based gpls_sqrt / gpls_mean, pls_paired, k_rule=K, spectrum and rank tables, guided-CCA (2026-12-08 run)",
+                  gp_old[2], gp_old[3]),
+          sprintf("iTensor\t%s\t%s; guided-CCA only", it_old[2], it_old[3]),
+          env_lines,
+          sprintf("R\t%s\tevaluation, statistics and figures (conda env r-guidedpls)", as.character(getRversion())),
+          sprintf("BLAS\t%s\tevaluation, statistics and figures; threads=1", basename(sessionInfo()$BLAS)),
           sprintf("eval_knn_k\t%s\t-", cfg$eval_knn_k),
           sprintf("cca_lambda(default)\t%s\tguided-CCA only (tables in archive_guided_cca/)", cfg$cca_lambda),
           sprintf("tables_written_date\t%s\t-", format(Sys.time(), "%Y-%m-%d")))

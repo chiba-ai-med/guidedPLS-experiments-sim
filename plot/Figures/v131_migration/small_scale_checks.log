@@ -1,0 +1,22 @@
+guidedPLS 1.3.1 (e6c1678c3fe36edc4ac68cdbacaa0234e584c161) from /data2/dev/guidedPLS-experiments-sim-output/v131/Rlib/guidedPLS
+R=4.5.1  BLAS=libopenblasp-r0.3.30.so  LAPACK=libopenblasp-r0.3.30.so  OMP_NUM_THREADS=1  OPENBLAS_NUM_THREADS=1  host=koki-ws-01
+PASS V1   tiny: solver=svd equals the old full-SVD replica  [score maxabs 2.7e-15, d maxrel 4e-16, loading maxabs 4.3e-16]
+PASS V1   tiny: solver=qr equals the old full-SVD replica  [score maxabs 3.1e-15, d maxrel 4e-16, loading maxabs 4.8e-16]
+PASS V1   tiny: solver=auto equals the old full-SVD replica  [score maxabs 3.1e-15, d maxrel 4e-16, loading maxabs 4.8e-16]
+PASS V2   auto (default) returns exactly the qr result when K < p1, p2
+PASS V2   auto selects qr (fullrank = TRUE) and irlba (fullrank = FALSE)  [# Solver: auto -> qr (K=4, p1=30, p2=24, fullrank=TRUE) | # Solver: auto -> irlba (K=4, p1=30, p2=24, fullrank=FALSE)]
+PASS V2   auto falls back to svd when K >= p1
+PASS V3   tiny: aggrPCA(proj=unit) equals old fit_aggpca()  [score maxabs 2.2e-16, d maxrel 0]
+PASS V4   aggrPCA(proj=unit) stops at k = K (rank K - 1)  [k = 4 exceeds the numerical rank of the aggregated matrix [B]
+PASS V3   tiny: aggrPCA(proj=ls) equals old fit_aggpca()  [score maxabs 8e-15, d maxrel 0]
+PASS V4   aggrPCA(proj=ls) stops at k = K (rank K - 1)  [k = 4 exceeds the numerical rank of the aggregated matrix [B]
+PASS V5   one-hot Y: all categories used, same names and order on both sides
+PASS V5   a centred Y is rejected by aggrPCA
+PASS V6   imbalance/balanced_noise0.8_seed1 (1 variants): svd, qr, aggrPCA equal the stored old scores  [score maxabs 2e-14, exceed 0, d maxrel 5.3e-16, loading maxabs 5.6e-15]
+PASS V6   imbalance/high_diff_noise0.8_seed1 (1 variants): svd, qr, aggrPCA equal the stored old scores  [score maxabs 1.2e-14, exceed 0, d maxrel 5e-16, loading maxabs 2.7e-15]
+PASS V6   imbalance/high_diff_noise1.2_seed7 (1 variants): svd, qr, aggrPCA equal the stored old scores  [score maxabs 1.1e-14, exceed 0, d maxrel 6.7e-16, loading maxabs 1.3e-15]
+PASS V6   gran_fixed/hier_noise0.8_seed1 (4 variants): svd, qr, aggrPCA equal the stored old scores  [score maxabs 1.7e-13, exceed 0, d maxrel 1.7e-15, loading maxabs 4.7e-15]
+PASS V6   gran_matched/K20_noise1.2_seed3 (1 variants): svd, qr, aggrPCA equal the stored old scores  [score maxabs 4.4e-14, exceed 0, d maxrel 2.5e-15, loading maxabs 1.3e-15]
+PASS V6   corruption/base_noise0.8_seed1 (12 variants): svd, qr, aggrPCA equal the stored old scores  [score maxabs 3.2e-13, exceed 0, d maxrel 1.3e-15, loading maxabs 5.7e-15]
+PASS V6   corruption/base_noise0.2_seed12 (12 variants): svd, qr, aggrPCA equal the stored old scores  [score maxabs 2e-14, exceed 0, d maxrel 1.6e-15, loading maxabs 6.2e-15]
+19 checks, 0 failed

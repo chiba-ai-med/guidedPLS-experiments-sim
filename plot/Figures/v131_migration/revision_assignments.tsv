@@ -1,0 +1,13 @@
+exp	method	comparisons	knn_labels	knn_pred_changed	conditions_with_pred_change	cluster_assign_changed	conditions_with_cluster_change	old_recomputed_vs_stored_maxdiff
+"corruption"	"aggpca"	960	960000	0	0	0	0	4.9960036108132e-16
+"corruption"	"aggpca_ls"	960	960000	0	0	0	0	4.9960036108132e-16
+"corruption"	"gpls"	960	960000	0	0	0	0	5.55111512312578e-16
+"gran_fixed"	"aggpca"	960	1152000	0	0	0	0	5.55111512312578e-16
+"gran_fixed"	"aggpca_ls"	960	1152000	0	0	0	0	5.55111512312578e-16
+"gran_fixed"	"gpls"	960	1152000	0	0	0	0	5.55111512312578e-16
+"gran_matched"	"aggpca"	240	288000	0	0	0	0	4.44089209850063e-16
+"gran_matched"	"aggpca_ls"	240	288000	0	0	0	0	4.44089209850063e-16
+"gran_matched"	"gpls"	240	288000	0	0	0	0	4.44089209850063e-16
+"imbalance"	"aggpca"	300	300000	0	0	0	0	4.44089209850063e-16
+"imbalance"	"aggpca_ls"	300	300000	0	0	0	0	4.44089209850063e-16
+"imbalance"	"gpls"	300	300000	0	0	0	0	4.9960036108132e-16

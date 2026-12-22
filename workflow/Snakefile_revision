@@ -9,6 +9,11 @@
 #   snakemake -s workflow/Snakefile_revision --cores 16 -p \
 #       output/revision/tables/metrics.tsv --config seeds="[1]"
 #
+# 2026-12-22: gpls / aggpca / aggpca_ls (k_rule = "Km1") は guidedPLS v1.3.1 で
+# 再計算した結果 (output/v131/revision/, revision_v131.smk) を集計と図に使う。
+# rev_run_methods など 2026-12-08 版のルールは、再利用する旧結果
+# (output/revision/) の由来として残してある。再実行はしない。
+#
 # 既存の workflow/Snakefile (Figure 2) とは独立。出力は output/revision/ と
 # plot/Figures/revision/ のみで、既存の output/{sim,analysis,evaluation} と
 # plot/Figures/{main,supplementary} には書き込まない。
@@ -58,6 +63,8 @@ include: "revision_simulate.smk"
 include: "revision_analysis.smk"
 include: "revision_evaluation.smk"
 include: "revision_cost.smk"
+include: "v131_common.smk"      # guidedPLS v1.3.1 (専用ライブラリ / コンテナ)
+include: "revision_v131.smk"    # gpls / aggpca / aggpca_ls の再計算と旧結果との照合
 include: "revision_plot.smk"
 
 # =========================================================================
@@ -69,4 +76,5 @@ rule all:
         REV + "/tables/cost.tsv",
         "plot/Figures/revision/tables/summary.tsv",
         "plot/Figures/revision/FigR1_granularity.png",
-        "plot/Figures/revision/archive_guided_cca/FigS_cca_lambda.png",
+        MIGRATION + "/revision_counts.tsv",
+        # plot/Figures/revision/archive_guided_cca/ は 2026-12-09 版で固定 (再生成しない)

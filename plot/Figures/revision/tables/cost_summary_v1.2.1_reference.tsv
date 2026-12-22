@@ -1,0 +1,13 @@
+method	p1	p2	n1	n2	K	k	n	time_mean	time_sd	rss_peak_mb_mean	rss_fit_delta_mb_mean	r_heap_peak_mb_mean	package
+"gpls"	500	400	500	500	5	4	3	0.173333333333333	0.0213619599600162	182.889322916667	32.5143229166667	152.1	"guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"
+"gpls"	1000	800	500	500	5	4	3	1.17066666666667	0.379816183611669	207.08984375	50.32421875	157.5	"guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"
+"gpls"	2000	1600	500	500	5	4	3	7.888	0.0494873721266346	283.2578125	112.798177083333	292.5	"guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"
+"gpls"	4000	3200	500	500	5	4	3	68.9083333333333	2.86825318501232	711.763020833333	530.942708333333	828.9	"guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"
+"gpls_irlba"	500	400	500	500	5	4	3	0.11	0.0175214154679352	179.235677083333	28.9075520833333	146.7	"guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"
+"gpls_irlba"	1000	800	500	500	5	4	3	0.281666666666667	0.0876432161284223	188.6640625	32.17578125	146.5	"guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"
+"gpls_irlba"	2000	1600	500	500	5	4	3	0.710333333333333	0.188088631589826	230.78515625	60.28515625	179.6	"guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"
+"gpls_irlba"	4000	3200	500	500	5	4	3	1.71	0.449654311666195	357.154947916667	176.2890625	273.1	"guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"
+"aggpca"	500	400	500	500	5	4	3	0.0786666666666666	0.0405133722779694	154.251302083333	3.90364583333333	127.9	"guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"
+"aggpca"	1000	800	500	500	5	4	3	0.0763333333333333	0.0257940561628708	165.666666666667	8.92708333333333	138.8	"guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"
+"aggpca"	2000	1600	500	500	5	4	3	0.108333333333333	0.0247049252849171	187.473958333333	16.7669270833333	160.5	"guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"
+"aggpca"	4000	3200	500	500	5	4	3	0.190666666666667	0.00602771377334172	224.950520833333	44.0963541666667	184.7	"guidedPLS 1.2.1 (gpls, gpls_irlba) / experiment-side fit_aggpca (aggpca); measured 2026-12-08"

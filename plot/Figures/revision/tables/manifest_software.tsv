@@ -1,9 +1,11 @@
 item	version_or_value	note
-guidedPLS	1.2.1	ab5a14ebba10231fefc1c4d10a108841498f434b
-iTensor	1.0.8	9d33b60229608b5bc725dd6946572457521a33d3
-R	4.5.1	-
-guidedPLS(conda env r-guidedpls)	1.2.0	used for Figure 2 (workflow/Snakefile); not used for revision fits
-BLAS	libopenblasp-r0.3.30.so	threads=1
+guidedPLS	1.3.1	e6c1678c3fe36edc4ac68cdbacaa0234e584c161; gpls (solver=qr), aggpca and aggpca_ls (aggrPCA) with k_rule=Km1; Figure 2 guided-PLS; cost (experiment E)
+guidedPLS (reused results)	1.2.1	ab5a14ebba10231fefc1c4d10a108841498f434b; replica-based gpls_sqrt / gpls_mean, pls_paired, k_rule=K, spectrum and rank tables, guided-CCA (2026-12-08 run)
+iTensor	1.0.8	9d33b60229608b5bc725dd6946572457521a33d3; guided-CCA only
+fit environment (v1.3.1)	680 processes	revision fits (run_methods_v131.R, one process per data set): guidedPLS 1.3.1  SHA container:/data2/singularity/images/guidedpls_e6c1678_sandbox  from /usr/local/lib/R/site-library/guidedPLS  R=4.7.0  BLAS=libblas.so.3  LAPACK=libopenblasp-r0.3.32.so  OMP_NUM_THREADS=2  OPENBLAS_NUM_THREADS=1  host=koki-ws-01
+fit environment (v1.3.1)	60 processes	Figure 2 fits (run_guidedpls.R): guidedPLS 1.3.1  SHA container:/data2/singularity/images/guidedpls_e6c1678_sandbox  from /usr/local/lib/R/site-library/guidedPLS  R=4.7.0  BLAS=libblas.so.3  LAPACK=libopenblasp-r0.3.32.so  OMP_NUM_THREADS=2  OPENBLAS_NUM_THREADS=1  host=koki-ws-01
+R	4.5.1	evaluation, statistics and figures (conda env r-guidedpls)
+BLAS	libopenblasp-r0.3.30.so	evaluation, statistics and figures; threads=1
 eval_knn_k	5	-
 cca_lambda(default)	1e-06	guided-CCA only (tables in archive_guided_cca/)
-tables_written_date	2026-12-09	-
+tables_written_date	2026-12-22	-

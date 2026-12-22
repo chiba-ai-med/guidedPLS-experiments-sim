@@ -87,12 +87,27 @@ Figure 2 uses `guidedpls_r: 4`. With K = 5 metadata categories the cross-associa
 
 ### Software versions
 
-| Workflow | guidedPLS | Where it comes from |
-|---|---|---|
-| `workflow/Snakefile` (Figure 2) | v1.2.0 | `r-guidedpls` conda env (R 4.5.1) |
-| `workflow/Snakefile_revision` (revision simulations) | v1.2.1 (commit `ab5a14e`), with iTensor v1.0.8 (commit `9d33b60`) | private library `output/revision/Rlib`, installed by the workflow |
+Since 2026-12-22 the guided-PLS and metadata-aggregated PCA fits use **guidedPLS v1.3.1** (commit `e6c1678`): `guidedPLS(solver = "qr")` and `aggrPCA()`. Settings are in `config/config_v131.yaml`; new results go to `output/v131/`.
 
-The guided-PLS scores of the two versions agree to 1e-8 or better on the rank-(K − 1) components (checked by test T10 in `src/revision/test_tiny.R`). The versions used by the revision workflow are recorded in `plot/Figures/revision/tables/manifest_software.tsv`.
+| Results | guidedPLS | Where it comes from |
+|---|---|---|
+| Figure 2, guided-PLS conditions | v1.3.1 (`solver = "qr"`) | container `ghcr.io/rikenbit/guidedpls:e6c1678` (`--use-singularity`), or the private library `output/v131/Rlib` without it |
+| Figure 2, paired PLS | — (base R `svd`) | `r-guidedpls` conda env (R 4.5.1), results of 2026-12-09 reused |
+| Revision: `gpls`, `aggpca`, `aggpca_ls` with k = min(k_max, K − 1); computational cost | v1.3.1 (`solver = "qr"`, `aggrPCA(proj = "unit" / "ls")`) | as for Figure 2 |
+| Revision: `gpls_sqrt`, `gpls_mean`, `pls_paired`, the old rule k = min(k_max, K), singular-value and rank tables, metadata-guided CCA | v1.2.1 (commit `ab5a14e`) and experiment-side code, results of 2026-12-08 reused | private library `output/revision/Rlib` |
+
+The conda environment keeps guidedPLS v1.2.0 and is used for evaluation, statistics and figures only. Every fit process checks the package version (and, for the private library, its location and commit) and stops on a mismatch.
+
+The v1.3.1 results were compared one-to-one with the earlier ones (v1.2.0 for Figure 2, v1.2.1 and the experiment-side `fit_aggpca()` for the revision): scores agree to 1e-11 or better after a common sign per component, and every clustering and label-transfer metric is identical. Details and the commands are in `docs/v131_migration.md`; the comparison tables are in `plot/Figures/v131_migration/`, and the figures and tables as they were before the migration are in `plot/Figures/archive_pre_v131/`.
+
+Running with the container (Snakemake needs `singularity` or `apptainer` on the `PATH`):
+
+```bash
+snakemake -s workflow/Snakefile          --cores 8  --use-singularity
+snakemake -s workflow/Snakefile_revision --cores 16 --use-singularity
+```
+
+A non-setuid singularity unpacks a `.sif` on every call, so build a sandbox once (`singularity build --sandbox <dir> docker://ghcr.io/rikenbit/guidedpls:e6c1678`) and add `--config v131_container=<dir>` as the last option. Add `--singularity-args "-B <path>"` if `output/v131` is a symbolic link to another disk.
 
 ## License
 
@@ -114,12 +129,12 @@ snakemake -s workflow/Snakefile_revision --cores 16 -p
 - **Code**: `src/revision/` (methods, simulation, evaluation, statistics, figures) and `workflow/revision_*.smk`
 - **Experiments**: metadata granularity, class-size imbalance × metadata normalisation, metadata quality (extension of Figure 2), and computational cost
 - **Compared methods**: guided-PLS (unnormalised, square-root-normalised, mean-normalised) and metadata-aggregated PCA (unit-norm and least-squares projection), with paired PLS as a reference
-- **Outputs**: figures in `plot/Figures/revision/`, tables in `plot/Figures/revision/tables/`; intermediate files in `output/revision/` (not version-controlled)
+- **Outputs**: figures in `plot/Figures/revision/`, tables in `plot/Figures/revision/tables/`; intermediate files in `output/revision/` and `output/v131/revision/` (not version-controlled)
 - **Metadata-guided CCA** was evaluated but is not part of the comparison in the revised manuscript. Its code and results are kept: tables and figures in `plot/Figures/revision/archive_guided_cca/`, reasons in `docs/revision_simulation_summary.md`
 - **Documentation**: `docs/revision_summary.md` (summary for the manuscript revision: supported and unsupported claims, figure and table paths, reviewer-comment mapping), `docs/revision_simulation_summary.md` (detailed report) and `docs/revision_methods_formulation.md` (mathematical formulation)
 
-The workflow installs guidedPLS v1.2.1 and iTensor at pinned commits into a private library (`output/revision/Rlib`), because `guidedPLS(sumcor = TRUE)` fails in v1.2.0; the conda environment itself is left at v1.2.0. A tiny-data test suite (`src/revision/test_tiny.R`) must pass before any fit is run.
+The 2026-12-08 run used guidedPLS v1.2.1 and iTensor at pinned commits from a private library (`output/revision/Rlib`), because `guidedPLS(sumcor = TRUE)` fails in v1.2.0. Its results are still the source of everything that was not recomputed with v1.3.1 (see "Software versions"), and its rules are kept in the workflow as provenance; they are not rerun. The v1.3.1 rules are in `workflow/revision_v131.smk`. A small-scale check against the old implementations (`src/v131/test_v131.R`) must pass before any v1.3.1 fit is run.
 
 The square-root- and mean-normalised guided-PLS variants are implemented in the experiment code (`fit_gpls_core()` in `src/revision/methods.R`). They are not options of the guidedPLS package, whose behaviour corresponds to the unnormalised variant.
 
-A full run takes about 30 minutes on 20 cores and writes about 4 GB to `output/revision/`. When passing `--config`, put the targets before the flag.
+The 2026-12-08 run took about 30 minutes on 20 cores and wrote about 4 GB to `output/revision/`; the v1.3.1 recomputation takes about 10 minutes and writes about 0.5 GB to `output/v131/`. Do not force a full rerun: the old results in `output/revision/` are inputs of the current tables. When passing `--config`, put the targets before the flag.

@@ -5,6 +5,11 @@
 # 実行例:
 #   snakemake -s workflow/Snakefile --cores 8 -p
 #
+# guided-PLS の 3 条件は guidedPLS v1.3.1 (solver = "qr") で計算し、結果は
+# output/v131/fig2/ に出す (config/config_v131.yaml)。2026-12-09 版 (v1.2.0, full SVD)
+# の結果は output/analysis/ と output/evaluation/ に残してあり、pls_paired は
+# その結果をそのまま使う。
+#
 # 単一ターゲットを指定する場合:
 #   snakemake -s workflow/Snakefile --cores 8 plot/Figures/main/Fig2B_metric_bars.png
 # =============================================================================
@@ -27,6 +32,10 @@ CONDITIONS = build_conditions()
 # =========================================================================
 # サブワークフロー読み込み
 # =========================================================================
+include: "v131_common.smk"     # guidedPLS v1.3.1 (専用ライブラリ / コンテナ)
+FIG2_V131 = V131_ROOT + "/fig2"  # guided-PLS 3 条件の v1.3.1 での再計算結果
+GUIDED_CONDITIONS = [c for c in CONDITIONS if c.startswith("guidedpls_")]
+
 include: "simulate.smk"
 include: "analysis.smk"
 include: "evaluation.smk"
@@ -37,6 +46,7 @@ include: "plot.smk"
 # =========================================================================
 rule all:
     input:
-        "output/evaluation/metrics.csv",
+        FIG2_V131 + "/evaluation/metrics.csv",
         "plot/Figures/main/Fig2B_metric_bars.png",
         "plot/Figures/supplementary/Fig2_k5_vs_k4_comparison.csv",
+        FIG2_V131 + "/compare/scores.tsv",

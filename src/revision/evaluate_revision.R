@@ -11,13 +11,19 @@
 # 評価には truth (ground-truth) のみを使い、手法に渡した metadata は使わない。
 # =============================================================================
 # Usage: Rscript src/revision/evaluate_revision.R \
-#   <sim.rds> <scores.rds> <knn_k> <out_metrics.tsv> <out_perclass.tsv> <out_components.tsv>
+#   <sim.rds> <scores.rds> <knn_k> <out_metrics.tsv> <out_perclass.tsv> <out_components.tsv> [k_rules]
+#
+# k_rules (既定 "Km1,K"): 評価する潜在次元数の規則。v1.3.1 の再計算 (workflow/
+# revision_v131.smk) は "Km1" だけを渡す。その場合、k_rule = "K" の全成分を使う
+# 成分ごとの診断は計算せず、<out_components.tsv> も書かない。
 # =============================================================================
 
 suppressPackageStartupMessages(library(RANN))
 args   <- commandArgs(trailingOnly = TRUE)
 sim_f  <- args[1]; sc_f <- args[2]; knn_k <- as.integer(args[3])
 out_m  <- args[4]; out_pc <- args[5]; out_cp <- args[6]
+k_rules <- if (length(args) >= 7) strsplit(args[7], ",")[[1]] else c("Km1", "K")
+stopifnot(all(k_rules %in% c("Km1", "K")))
 
 this_dir <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)))
 source(file.path(this_dir, "common.R"))
@@ -38,7 +44,7 @@ for (variant in names(scores)) {
   paired <- identical(variant, "paired")
   K_meta <- if (paired) NA else sim$meta[[variant]]$K
   for (method in names(scores[[variant]])) {
-    for (k_rule in c("Km1", "K")) {
+    for (k_rule in k_rules) {
       s <- scores[[variant]][[method]][[k_rule]]
       s1 <- s$s1; s2 <- s$s2
       ok <- all(is.finite(s1)) && all(is.finite(s2))
@@ -79,6 +85,7 @@ for (variant in names(scores)) {
       }
     }
     # ---- 成分ごとの情報量 (k_rule = K の全成分, 最も細かい truth) ----------
+    if (!("K" %in% k_rules)) next
     s <- scores[[variant]][[method]][["K"]]
     lv <- names(sim$truth)[length(sim$truth)]
     if (paired) { z1 <- sim$paired$z; z2 <- z1 } else {
@@ -101,5 +108,5 @@ for (variant in names(scores)) {
 
 write_tsv(do.call(rbind, m_rows), out_m)
 write_tsv(do.call(rbind, pc_rows), out_pc)
-write_tsv(do.call(rbind, cp_rows), out_cp)
+if ("K" %in% k_rules) write_tsv(do.call(rbind, cp_rows), out_cp)
 cat("Done.\n")

@@ -3,6 +3,7 @@
 Bioinformatics BIOINF-2026-2613(Major Revision)に対する、このリポジトリ(シミュレーション)での追加実験のまとめです。原稿の改訂と Response to Reviewers の執筆に必要な事項だけを載せています。
 
 - 最終確認日:2026-12-09(確認内容は 9 章)
+- 2026-12-22:guided-PLS と aggregated PCA の fit を guidedPLS v1.3.1 で再計算しました。評価値は 12/09 版と一致し、変わったのは計算コスト(3.5)だけです。記録は `docs/v131_migration.md`
 - 詳細な報告(Figure 2 修正の前後比較、再現方法、作業記録):`docs/revision_simulation_summary.md`
 - 数式と実装の定義:`docs/revision_methods_formulation.md`
 - 数値の出典:`plot/Figures/revision/tables/`。本書の値は、特記しない限りノイズ SD 0.8、潜在次元数 `min(k_max, K−1)`、20 seed の平均です。角括弧は 95% 信頼区間です。
@@ -42,7 +43,8 @@ Bioinformatics BIOINF-2026-2613(Major Revision)に対する、このリポジト
 | Metadata-aggregated PCA (LS)(`aggpca_ls`) | 同じ分解で、最小二乗射影 `L(LᵀL)⁻¹` を使う | メタデータのみのベースライン |
 | Paired PLS(`pls_paired`) | 対応のあるサンプルでの 2 ブロック PLS(D と Figure 2 のみ) | 参照(positive control) |
 
-- 正規化の変種はパッケージの計算を再現したレプリカで計算しています。非正規化のレプリカとパッケージの差は全 fit で最大 2.3e-12 です。パッケージの仕様と既定値は変更していません。
+- guided-PLS は `guidedPLS(solver = "qr")`、aggregated PCA は `aggrPCA(proj = "unit" / "ls")` で計算しています(guidedPLS v1.3.1)。12/08 の実行では v1.2.1 の full SVD と実験側の実装を使っており、両者の評価値は一致します。
+- 正規化の変種はパッケージの計算を再現したレプリカで計算しています。非正規化のレプリカとパッケージ(v1.2.1)の差は、12/08 の全 fit で最大 2.3e-12 です(`plot/Figures/archive_pre_v131/revision/tables/fit_cost_summary.tsv`)。実験からパッケージの仕様と既定値は変更していません。
 - **Metadata-guided CCA** は検討しましたが、比較対象から除外しました(5.3)。
 - **Multi-block PLS** は実験していません(5.4)。
 
@@ -126,13 +128,17 @@ kNN label-transfer 精度:
 
 ### 3.5 計算コスト(E、Figure R4)
 
-N=500、1 スレッド、3 回の平均:
+N=500、1 スレッド、3 回の平均です。guidedPLS v1.3.1 で 2026-12-22 に測り直した値です(`docs/v131_migration.md` 5 章)。
 
 | 手法 | 900 特徴量 | 1,800 | 3,600 | 7,200 | 7,200 でのピーク RSS |
 |---|---|---|---|---|---|
-| Aggregated PCA | 0.08 s | 0.08 s | 0.11 s | 0.19 s | 225 MB |
-| guided-PLS(切断 SVD、`fullrank=FALSE`) | 0.11 s | 0.28 s | 0.71 s | 1.7 s | 357 MB |
-| guided-PLS(full SVD、既定) | 0.17 s | 1.2 s | 7.9 s | 69 s | 712 MB |
+| Aggregated PCA(`aggrPCA`) | 0.008 s | 0.012 s | 0.020 s | 0.035 s | 197 MB |
+| guided-PLS(thin QR、v1.3.x の既定) | 0.043 s | 0.061 s | 0.19 s | 0.36 s | 279 MB |
+| guided-PLS(切断 SVD、`solver="irlba"`) | 0.052 s | 0.091 s | 0.43 s | 1.1 s | 376 MB |
+| guided-PLS(full SVD、`solver="svd"`。v1.2.x までの既定) | 0.075 s | 0.43 s | 2.8 s | 24 s | 642 MB |
+
+- thin QR は full SVD と同じ厳密解で、7,200 特徴量では 65 倍速く、ピーク RSS は 57% 小さくなります。900 特徴量では 1.7 倍で、ピーク RSS は変わりません。
+- 12/08 に v1.2.1 で測った値(full SVD 69 秒、切断 SVD 1.7 秒、aggregated PCA 0.19 秒)は `cost_summary_v1.2.1_reference.tsv` に残しています。他の計算と並走していた日の計測なので、上の表の値とは比べられません。
 
 ### 3.6 Figure 2 の修正の影響(ノイズ SD 0.8、5 seed の平均)
 
@@ -159,7 +165,7 @@ N=500、1 スレッド、3 回の平均:
 3. **正しいメタデータがあれば、guided-PLS は対応サンプルを使う paired PLS と同等以上です。** ノイズ 0.8 で kNN 精度 0.979 対 0.931、ノイズ 0.2–0.4 では両者とも 0.997 以上です(3.4)。Figure 2 の主張は維持されます。
 4. **メタデータの品質が下がると性能は連続的に下がり、ランダムではチャンスレベルになります。** 誤ラベル率 40% までは緩やかで(0.979 → 0.865)、60% 以上で大きく下がります(3.4)。
 5. **現行の guided-PLS(非正規化)は、クラスサイズ不均衡で少数クラスの性能が落ちます。** 実験側の sqrt 正規化は、今回試した 3 条件の中では不均衡の種類によらず比較的安定でした(3.3)。
-6. **計算コストは小さく、切断 SVD を使えば 7,200 特徴量で 1.7 秒です。** ランクが K−1 しかないので切断 SVD で足ります(3.5)。
+6. **計算コストは小さく、既定の設定(thin QR)で 7,200 特徴量を 0.36 秒で処理します。** p1 × p2 の行列を作らずに厳密解が得られます(3.5)。
 7. **均衡データでは、guided-PLS と aggregated PCA の性能はほぼ同等です。** kNN 精度の差は 0.006(Correct、ノイズ 0.8)です(3.4)。
 
 ## 5. 結果から支持されない主張と限界
@@ -208,7 +214,7 @@ Reviewer 2 は guided CCA を比較候補として例示しています。Respon
 - **計算コストは N=500、3 回の測定です。** サンプル数を変えた測定はしていません。
 - **Seurat など他の統合手法との比較は、このリポジトリでは行っていません。** 計算コストの結果が示すのは guided-PLS と aggregated PCA の絶対値だけです。
 - **統計検定は多数の条件にまたがります。** BH 補正は掲載用の表の中(guided-CCA を除く比較)で行っています。
-- **追加実験の fit は 2026-12-08 の実行結果です。** 12/09 の最終修正では fit を再計算していません(コードは同じで、12 データセットを再計算して一致を確認済み)。
+- **表の値は 2 回の実行に由来します。** `gpls`、`aggpca`、`aggpca_ls` の掲載用の値(`k_rule = "Km1"`)と計算コストは 2026-12-22 の v1.3.1 での再計算、それ以外(正規化の変種、paired PLS、旧規則 `k_rule = "K"`、特異値とランクの表)は 2026-12-08 の実行結果です。再計算した分は 12/08 の値と一対一に照合済みです(`docs/v131_migration.md`)。
 
 ## 6. 論文に掲載可能な図表とファイルパス
 
@@ -234,7 +240,7 @@ Reviewer 2 は guided CCA を比較候補として例示しています。Respon
 | seed ごとの主要指標 | `metrics_per_seed.tsv.gz` |
 | クラスごとの精度(不均衡) | `perclass_summary.tsv` |
 | 特異値、ランク、成分ごとの η² | `spectrum_summary.tsv`、`rank_summary.tsv`、`components_summary.tsv` |
-| 計算コスト | `cost_summary.tsv`(E、プロセス単位)、`fit_cost_summary.tsv`(A–D の fit 時間) |
+| 計算コスト | `cost_summary.tsv`(E、プロセス単位、v1.3.1)、`cost_summary_v1.2.1_reference.tsv`(12/08 の記録)、`fit_cost_summary.tsv`(A–D の fit 時間) |
 | 条件、seed、ソフトウェアの版 | `manifest_datasets.tsv`、`manifest_design.tsv`、`manifest_software.tsv` |
 | Figure 2 の数値、修正前後の比較 | `plot/Figures/supplementary/Fig2_summary_table.csv`、`Fig2_k5_vs_k4_comparison.csv` |
 
@@ -246,6 +252,8 @@ Reviewer 2 は guided CCA を比較候補として例示しています。Respon
 |---|---|
 | guided-CCA の表と、guided-CCA を含む版の図、λ の感度 | `plot/Figures/revision/archive_guided_cca/` |
 | 改訂前(5 成分)の Figure 2 と数値 | `plot/Figures/archive_fig2_k5/` |
+| v1.3.1 への移行前(12/09 版)の図表 | `plot/Figures/archive_pre_v131/` |
+| v1.3.1 と旧結果の照合の表 | `plot/Figures/v131_migration/` |
 
 ## 7. 対応する査読コメント
 
