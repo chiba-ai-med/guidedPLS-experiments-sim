@@ -1,5 +1,7 @@
 # guidedPLS-experiments-sim
 
+[![DOI](https://zenodo.org/badge/github/1249183037.svg)](https://doi.org/10.5281/zenodo.25587064)
+
 A reproducible Snakemake workflow that benchmarks **guided-PLS** on **synthetic diagonal omics data** with known ground truth. The simulation generates two unpaired feature spaces (`X1`, `X2`) connected only through categorical sample metadata (`Y1`, `Y2`), and quantifies how the quality of that metadata controls alignment.
 
 This repository is one of three sibling repositories that together support a single manuscript on guided-PLS:
